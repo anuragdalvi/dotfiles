@@ -1,21 +1,53 @@
 local M = {}
+
+-- Machine-local agents live in ~/.config/nvim/agents.lua, which install.sh
+-- does not link, so each machine can list its own CLIs without a commit:
+--   return {
+--     default = 'codex',
+--     tools = {
+--       codex = {},                                      -- Sidekick built-in
+--       declawd = { cmd = { 'declawd', '--opencode' } }, -- any command
+--     },
+--   }
+local function load_local()
+  local path = vim.fs.joinpath(vim.fn.stdpath('config'), 'agents.lua')
+  if vim.fn.filereadable(path) ~= 1 then return {} end
+  local ok, result = pcall(dofile, path)
+  if ok and type(result) == 'table' then return result end
+  vim.notify('agents.lua: ' .. tostring(result), vim.log.levels.ERROR)
+  return {}
+end
+
+local local_config = load_local()
+local tools = vim.tbl_deep_extend('force', { opencode = {} }, local_config.tools or {})
+for _, tool in pairs(tools) do
+  -- Sidekick attaches a managed tmux session in its terminal. Clear the
+  -- outer TMUX marker so that client attachment is allowed inside Neovim.
+  tool.env = vim.tbl_extend('keep', tool.env or {}, { TMUX = '' })
+end
+M.current = local_config.default or 'opencode'
+
 require('sidekick').setup({
-  -- Use Sidekick for the OpenCode CLI; completion stays with Blink/LSP.
+  -- Sidekick runs agent CLIs only; completion stays with Blink/LSP.
   nes = { enabled = false },
   cli = {
     picker = 'fzf-lua',
     mux = { enabled = true, backend = 'tmux', create = 'terminal' },
-    -- Sidekick attaches a managed tmux session in its terminal. Clear the
-    -- outer TMUX marker so that client attachment is allowed inside Neovim.
-    tools = { opencode = { env = { TMUX = '' } } },
+    tools = tools,
     win = { layout = 'right', split = { width = 80 } },
   },
 })
 
+local function executable(name)
+  local cmd = require('sidekick.config').get_tool(name).cmd
+  return cmd and cmd[1]
+end
+
 local function options()
-  for _, executable in ipairs({ 'tmux', 'opencode' }) do
-    if vim.fn.executable(executable) ~= 1 then
-      vim.notify('Install ' .. executable .. ' to use the persistent worktree agent.', vim.log.levels.ERROR)
+  local name = M.current
+  for _, program in ipairs({ 'tmux', executable(name) or name }) do
+    if vim.fn.executable(program) ~= 1 then
+      vim.notify('Install ' .. program .. ' to use the ' .. name .. ' agent.', vim.log.levels.ERROR)
       return
     end
   end
@@ -23,14 +55,38 @@ local function options()
   vim.cmd.tcd(vim.fn.fnameescape(vim.fs.root(directory, '.git') or directory))
   local state = require('sidekick.cli.state')
   -- Never send context to an agent belonging to a different worktree.
-  local filter = { name = 'opencode', cwd = true, external = false }
+  local filter = { name = name, cwd = true, external = false }
   if #state.get(filter) == 0 then
     -- Start this tool explicitly: the CLI picker also lists agents in other
     -- directories, and its cwd filter excludes tools not started yet.
-    state.attach({ tool = require('sidekick.config').get_tool('opencode') }, { show = false, focus = false })
+    state.attach({ tool = require('sidekick.config').get_tool(name) }, { show = false, focus = false })
   end
-  return { name = 'opencode', filter = filter, focus = true }
+  return { name = name, filter = filter, focus = true }
 end
+
+-- Pick which configured agent Space A a / Ctrl-. / send use from now on.
+function M.choose(name)
+  if name and name ~= '' then
+    if not tools[name] then return vim.notify('Unknown agent: ' .. name, vim.log.levels.ERROR) end
+    M.current = name
+    return vim.notify('Agent: ' .. name)
+  end
+  local names = vim.tbl_keys(tools)
+  table.sort(names)
+  vim.ui.select(names, {
+    prompt = 'Agent (current: ' .. M.current .. ')',
+    format_item = function(item)
+      local installed = vim.fn.executable(executable(item) or item) == 1
+      return item .. (installed and '' or '  (not installed)')
+    end,
+  }, function(choice) if choice then M.choose(choice) end end)
+end
+vim.api.nvim_create_user_command('Agent', function(cmd) M.choose(cmd.args) end, {
+  nargs = '?',
+  complete = function() return vim.tbl_keys(tools) end,
+})
+vim.keymap.set('n', '<Space>As', function() M.choose() end, { desc = 'Switch agent CLI' })
+
 function M.open()
   local opts = options()
   if opts then require('sidekick.cli').show(opts) end
@@ -43,14 +99,14 @@ local function send(message)
   local opts = options()
   if opts then require('sidekick.cli').send(vim.tbl_extend('force', opts, { msg = message, submit = false })) end
 end
-vim.keymap.set('n', '<Space>Aa', M.toggle, { desc = 'Toggle worktree OpenCode' })
-vim.keymap.set({ 'n', 't' }, '<C-.>', M.toggle, { desc = 'Toggle worktree OpenCode' })
+vim.keymap.set('n', '<Space>Aa', M.toggle, { desc = 'Toggle worktree agent' })
+vim.keymap.set({ 'n', 't' }, '<C-.>', M.toggle, { desc = 'Toggle worktree agent' })
 vim.keymap.set('n', '<Space>Af', function()
   send('{file}')
-end, { desc = 'Send file to OpenCode' })
+end, { desc = 'Send file to agent' })
 vim.keymap.set('x', '<Space>Av', function()
   send('{selection}')
-end, { desc = 'Send selection to OpenCode' })
+end, { desc = 'Send selection to agent' })
 vim.keymap.set('n', '<Space>An', function()
   local root = require('dotfiles.project').root()
   vim.ui.input({ prompt = 'New agent worktree branch: ' }, function(branch)

@@ -150,10 +150,11 @@ Frequent Neovim keys:
 | `Space jo / ji` | Oldest earlier / newest forward jump |
 | `Space y p / y P / y n` | Copy relative path / absolute path / filename (also in Oil) |
 | `Space y h` | Choose and paste from yank history |
-| `Space A a` / `Ctrl-.` | Toggle OpenCode in Sidekick (Ctrl-. also works in terminal mode) |
-| `Space A f` | Add the current file to OpenCode's prompt |
+| `Space A a` / `Ctrl-.` | Toggle the current agent in Sidekick (Ctrl-. also works in terminal mode) |
+| `Space A s` / `:Agent [name]` | Switch agent CLI (opencode by default; add more in machine-local `~/.config/nvim/agents.lua`) |
+| `Space A f` | Add the current file to the agent's prompt |
 | `Space A n` | Create/reopen an agent worktree workspace |
-| Visual `Space A v` | Add selected text to OpenCode's prompt |
+| Visual `Space A v` | Add selected text to the agent's prompt |
 | `[y / ]y` | After pasting, replace that paste with an older / newer yank |
 | `Space p r / p c` | Show project root / set tab directory to root |
 | `F7` / `Space T` | Toggle a persistent 12-line project terminal (F7 also works in terminal mode) |
