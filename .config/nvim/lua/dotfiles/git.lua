@@ -86,6 +86,13 @@ vim.api.nvim_create_autocmd('BufReadCmd', {
 })
 require('gitsigns').setup({})
 
+-- GitHub permalinks for the current line or visual selection, like GitLens'
+-- "Copy Remote URL" / "Open on Remote". Links use the commit SHA, so they keep
+-- pointing at the same code after the branch moves.
+require('gitlinker').setup({ message = false })
+vim.keymap.set({ 'n', 'x' }, '<Space>gy', '<cmd>GitLink<CR>', { desc = 'Copy GitHub permalink' })
+vim.keymap.set({ 'n', 'x' }, '<Space>go', '<cmd>GitLink!<CR>', { desc = 'Open line on GitHub' })
+
 -- Hunk navigation and per-hunk accept/reject, for reviewing agent changes.
 -- <Space>hs stages (accept) and <Space>hr resets (discard) the hunk under the
 -- cursor; visual-mode variants stage/reset the selection.

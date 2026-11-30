@@ -50,7 +50,9 @@ def main():
         for entry in worktrees(directory):
             print(entry.get('branch', 'detached').removeprefix('refs/heads/'), entry['worktree'], sep='\t')
         return
-    for tool in ('tmux', 'nvim', 'opencode'):
+    # The agent CLI itself is checked by dotfiles.ai, which knows the
+    # machine-local command from ~/.config/nvim/agents.lua.
+    for tool in ('tmux', 'nvim'):
         if not shutil.which(tool):
             raise RuntimeError('Missing executable: ' + tool)
     branch = args.branch

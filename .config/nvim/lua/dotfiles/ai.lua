@@ -19,13 +19,27 @@ local function load_local()
 end
 
 local local_config = load_local()
-local tools = vim.tbl_deep_extend('force', { opencode = {} }, local_config.tools or {})
+-- Claude Code and Codex draw full-screen (tmux alternate screen, no history),
+-- so Sidekick's tmux scrollback dump is empty. Let them scroll themselves.
+local tools = vim.tbl_deep_extend('force', {
+  opencode = {},
+  claude = { native_scroll = true },
+  codex = { native_scroll = true },
+}, local_config.tools or {})
 for _, tool in pairs(tools) do
   -- Sidekick attaches a managed tmux session in its terminal. Clear the
   -- outer TMUX marker so that client attachment is allowed inside Neovim.
   tool.env = vim.tbl_extend('keep', tool.env or {}, { TMUX = '' })
 end
-M.current = local_config.default or 'opencode'
+-- Remember the last agent picked with Space A s / :Agent across restarts;
+-- agents.lua's `default` applies until one has been picked.
+local last_agent = vim.fs.joinpath(vim.fn.stdpath('state'), 'sidekick-agent')
+local function remembered()
+  local ok, lines = pcall(vim.fn.readfile, last_agent)
+  local name = ok and lines[1] or nil
+  return name and tools[name] and name or nil
+end
+M.current = remembered() or local_config.default or 'opencode'
 
 require('sidekick').setup({
   -- Sidekick runs agent CLIs only; completion stays with Blink/LSP.
@@ -69,6 +83,7 @@ function M.choose(name)
   if name and name ~= '' then
     if not tools[name] then return vim.notify('Unknown agent: ' .. name, vim.log.levels.ERROR) end
     M.current = name
+    pcall(vim.fn.writefile, { name }, last_agent)
     return vim.notify('Agent: ' .. name)
   end
   local names = vim.tbl_keys(tools)

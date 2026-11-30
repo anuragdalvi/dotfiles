@@ -170,6 +170,7 @@ Frequent Neovim keys:
 | `F5 / F10 / F11 / Shift-F11` | Debug continue / over / into / out |
 | `Space q r / q s / q l / q x` | Restore project session / choose session / restore last / stop saving |
 | `Space g d / g h / g s` | Diffview / file history / Lazygit |
+| `Space g y / g o` | Copy GitHub permalink / open it in the browser (line or visual selection) |
 | `Space g b / g B` | DiffBandit repository changes / current file |
 | `Space g c` | DiffBandit: everything this branch changed since the default branch (`origin/HEAD`, else `main`) |
 | `Space J j / J s / J d / J e` | Jujutsu log / status / diff / describe |
@@ -247,6 +248,22 @@ These actions leave the prompt unsubmitted so you can add instructions and
 press Enter yourself. Your existing OpenCode configuration and authentication
 apply. Sidekick's Copilot next-edit suggestions are disabled; no Copilot setup
 is required for this CLI workflow, and Blink's Tab/snippet mappings stay intact.
+
+Agent commands are per machine, like `~/.zshrc.local`: create the untracked
+`~/.config/nvim/agents.lua` to change the default agent or the command that
+starts one. Entries merge over the built-in `opencode`, `claude` and `codex`:
+
+```lua
+return {
+  default = 'work',
+  tools = {
+    work = { cmd = { 'work-agent', '--some-flag' } }, -- any command
+    claude = { cmd = { 'claude-wrapper' } },          -- or override a built-in
+  },
+}
+```
+
+`Space A s` / `:Agent` switches between them and remembers the choice.
 
 Database browsing uses `vim-dadbod`, `vim-dadbod-ui`, and
 `vim-dadbod-completion`. Open it with `Space D`, then use `A` in the drawer
