@@ -1,27 +1,61 @@
 local M = {}
+
+-- install.sh links this directory, so the real path leads back to the repository.
+local source = debug.getinfo(1, 'S').source:sub(2)
+local repository = vim.fs.root(vim.uv.fs_realpath(source) or source, '.git')
+
+-- Sourced plugins are listed in the inventory but are not executables.
+local not_executable = { ['zsh-autosuggestions'] = true }
+
+-- Executables from scripts/dependencies.tsv, the inventory setup installs.
+local function inventory()
+  local path = repository and vim.fs.joinpath(repository, 'scripts', 'dependencies.tsv')
+  if not path or vim.fn.filereadable(path) ~= 1 then return nil, path end
+  local tools = {}
+  for _, line in ipairs(vim.fn.readfile(path)) do
+    local executable = line:match('^%s*[^#%s]+%s+(%S+)')
+    if executable and not not_executable[executable] then tools[#tools + 1] = executable end
+  end
+  return tools
+end
+
 function M.check()
   vim.health.start('Dotfiles development tools')
-  for _, tool in ipairs({ 'nvim', 'rg', 'fzf', 'fd', 'go', 'gofmt', 'gopls', 'basedpyright-langserver', 'ruff', 'terraform', 'terraform-ls', 'tflint', 'dlv', 'uv', 'tree-sitter', 'cc' }) do
+  local tools, path = inventory()
+  if not tools then
+    vim.health.error('Tool inventory not found: ' .. tostring(path), { 'Link the configuration with install.sh' })
+    tools = {}
+  end
+  -- gofmt ships with Go rather than as its own package.
+  table.insert(tools, 'gofmt')
+  for _, tool in ipairs(tools) do
     if tool == 'fd' then tool = require('dotfiles.tools').fd() or 'fd' end
     if vim.fn.executable(tool) == 1 then
       vim.health.ok(tool .. ': ' .. vim.fn.exepath(tool))
     else
-      vim.health.warn(tool .. ' is missing', { 'See README.md and run scripts/setup-nvim.sh' })
+      vim.health.warn(tool .. ' is missing', { 'Run scripts/setup-nvim.sh' })
     end
   end
+
   local python = vim.fn.stdpath('data') .. '/python-tools/bin/python'
-  if vim.fn.executable(python) == 1 then
-    local result = vim.system({ python, '-c', 'import pytest, debugpy' }, { text = true }):wait(3000)
-    if result.code == 0 then vim.health.ok('Python test/debug tools: ' .. python)
-    else vim.health.warn('pytest/debugpy unavailable in editor tools environment', { 'Run scripts/setup-nvim.sh' }) end
-  else
+  if vim.fn.executable(python) ~= 1 then
     vim.health.warn('Python editor tools environment is missing', { 'Run scripts/setup-nvim.sh' })
+  elseif vim.system({ python, '-c', 'import pytest, debugpy' }):wait(3000).code == 0 then
+    vim.health.ok('Python test/debug tools: ' .. python)
+  else
+    vim.health.warn('pytest/debugpy unavailable in editor tools environment', { 'Run scripts/setup-nvim.sh' })
   end
+
+  local delve = vim.fn.stdpath('data') .. '/delve-go124/bin/dlv'
+  if vim.fn.executable(delve) == 1 then
+    vim.health.ok('Delve compatibility adapter: ' .. delve)
+  else
+    vim.health.warn('Go 1.21-1.24 debug adapter missing', { 'Run scripts/setup-nvim.sh' })
+  end
+
   vim.health.info('Current project root: ' .. require('dotfiles.project').root())
-  local compatible = vim.fn.stdpath('data') .. '/delve-go124/bin/dlv'
-  if vim.fn.executable(compatible) == 1 then vim.health.ok('Delve compatibility adapter: ' .. compatible)
-  else vim.health.warn('Go 1.21-1.24 debug adapter missing', { 'Run scripts/setup-nvim.sh' }) end
   vim.health.info('Use :ConformInfo and :FormatInfo for formatter availability and timing')
 end
+
 vim.api.nvim_create_user_command('DotfilesHealth', function() vim.cmd('checkhealth dotfiles') end, {})
 return M

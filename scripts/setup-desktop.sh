@@ -1,0 +1,39 @@
+#!/bin/sh
+# Optional terminal emulator and Nerd Font for desktop hosts; skip on SSH-only hosts.
+set -eu
+
+script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+. "$script_dir/lib.sh"
+
+setup_macos() {
+  has brew || die 'Install Homebrew first.'
+  if [ ! -d /Applications/iTerm.app ] && [ ! -d "$HOME/Applications/iTerm.app" ]; then
+    brew install --cask iterm2
+  fi
+  brew list --cask font-jetbrains-mono-nerd-font >/dev/null 2>&1 ||
+    brew install --cask font-jetbrains-mono-nerd-font
+}
+
+setup_linux() {
+  has nix || die 'Linux desktop packages require Nix; otherwise install WezTerm and JetBrainsMono Nerd Font manually.'
+  set --
+  has wl-copy || set -- "$@" nixpkgs#wl-clipboard
+  has xclip || set -- "$@" nixpkgs#xclip
+  has fc-cache || set -- "$@" nixpkgs#fontconfig
+  has wezterm || set -- "$@" nixpkgs#wezterm
+  [ -d "$HOME/.nix-profile/share/fonts/truetype/NerdFonts/JetBrainsMono" ] ||
+    set -- "$@" nixpkgs#nerd-fonts.jetbrains-mono
+  [ "$#" -eq 0 ] || nix_profile_install "$@"
+
+  # Expose profile fonts to Fontconfig on non-NixOS desktops.
+  font_dir="${XDG_DATA_HOME:-"$HOME/.local/share"}/fonts"
+  mkdir -p "$font_dir"
+  ln -sfn "$HOME/.nix-profile/share/fonts" "$font_dir/dotfiles-nix"
+  if has fc-cache; then fc-cache -f "$font_dir"; fi
+}
+
+case $(uname -s) in
+  Darwin) setup_macos ;;
+  Linux) setup_linux ;;
+  *) die 'Unsupported desktop platform.' ;;
+esac

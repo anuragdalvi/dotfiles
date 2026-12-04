@@ -29,7 +29,7 @@ vim.keymap.set('n', '<Space>yn', function() copy_file_path('name') end, { desc =
 
 -- Jump to the oldest earlier location in the current jump list.
 local function jump_oldest()
-  local jumps, index = unpack(vim.fn.getjumplist())
+  local _, index = unpack(vim.fn.getjumplist())
   if index > 0 then
     local ctrl_o = vim.api.nvim_replace_termcodes('<C-o>', true, false, true)
     vim.api.nvim_feedkeys(tostring(index) .. ctrl_o, 'nx', false)
@@ -179,3 +179,17 @@ end
 
 vim.keymap.set('n', '<Space>F', function() require('conform').format({ async = true, lsp_format = 'fallback' }) end, { desc = 'Format buffer' })
 vim.keymap.set('n', '<Space>d', vim.diagnostic.open_float, { desc = 'Show diagnostic details' })
+
+-- Group labels for the which-key popup.
+require('which-key').setup({ delay = 300 })
+require('which-key').add({
+  { '<leader>s', group = 'Search' }, { '<leader>h', group = 'Git hunks' },
+  { '<leader>p', group = 'Project' }, { '<leader>t', group = 'Tests' },
+  { '<leader>x', group = 'Diagnostics' }, { '<leader>u', group = 'Toggles' },
+  { '<leader>j', group = 'Jump history' }, { '<leader>g', group = 'Git' },
+  { '<leader>z', group = 'Debug' }, { '<leader>q', group = 'Sessions' },
+  { '<leader>y', group = 'Yank / paths' },
+  { '<leader>A', group = 'AI agents', mode = { 'n', 'x' } },
+  { '<leader>J', group = 'Jujutsu' },
+  { 'gs', group = 'Surround', mode = { 'n', 'x' } },
+})

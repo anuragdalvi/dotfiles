@@ -8,6 +8,7 @@ path=(
   "$HOME/.opencode/bin"
   "$HOME/bin"
   "$HOME/go/bin"
+  "$HOME/.nix-profile/bin"
   /opt/homebrew/bin
   /opt/homebrew/sbin
   /usr/local/bin
@@ -23,7 +24,7 @@ export EDITOR=${EDITOR:-nvim} VISUAL=${VISUAL:-nvim}
 
 # Homebrew completions live outside Zsh's default system completion paths.
 if (( $+commands[brew] )); then
-  _dotfiles_brew_prefix=$(brew --prefix)
+  _dotfiles_brew_prefix=${HOMEBREW_PREFIX:-$(brew --prefix)}
   fpath=("$_dotfiles_brew_prefix/share/zsh/site-functions" $fpath)
 fi
 
@@ -45,13 +46,14 @@ agent-session() {
 
 autoload -Uz compinit
 compinit
+(( $+commands[wt] )) && eval "$(wt config shell init zsh)"
 zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
 
-HISTSIZE=50000
 HISTFILE="$HOME/.zsh_history"
+HISTSIZE=50000
 SAVEHIST=50000
 # A leading space keeps a command out of history; a bare directory name cds.
-setopt appendhistory sharehistory hist_ignore_all_dups hist_save_no_dups hist_ignore_space autocd
+setopt share_history hist_ignore_all_dups hist_save_no_dups hist_ignore_space auto_cd
 
 # Show the abbreviated working directory and Git branch above a plain prompt.
 autoload -Uz add-zsh-hook vcs_info
@@ -91,6 +93,7 @@ bindkey '^[s' _dotfiles_sesh_widget
 
 for _dotfiles_suggestions in \
   "$HOME/.zsh/zsh-autosuggestions/zsh-autosuggestions.zsh" \
+  "$HOME/.nix-profile/share/zsh-autosuggestions/zsh-autosuggestions.zsh" \
   "${_dotfiles_brew_prefix:-/nonexistent}/share/zsh-autosuggestions/zsh-autosuggestions.zsh" \
   /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh; do
   if [[ -r "$_dotfiles_suggestions" ]]; then

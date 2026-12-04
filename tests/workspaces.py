@@ -1,12 +1,13 @@
 """Run with python3 tests/workspaces.py; uses dummy CLIs and an isolated tmux server."""
+
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 import uuid
+from pathlib import Path
 
 
 def main():
@@ -29,11 +30,14 @@ def main():
         }.items():
             (binaries / name).write_text(text)
             (binaries / name).chmod(0o755)
-        env = dict(os.environ, PATH=str(binaries) + ':' + os.environ['PATH'],
-                   DOTFILES_ZOXIDE_LOG=str(folder / 'zoxide.log'),
-                   # Use the dotfiles Worktrunk config, not whatever is installed.
-                   WORKTRUNK_CONFIG_PATH=str(repo / '.config/worktrunk/config.toml'),
-                   WORKTRUNK_APPROVALS_PATH=str(folder / 'approvals.toml'))
+        env = dict(
+            os.environ,
+            PATH=str(binaries) + ':' + os.environ['PATH'],
+            DOTFILES_ZOXIDE_LOG=str(folder / 'zoxide.log'),
+            # Use the dotfiles Worktrunk config, not whatever is installed.
+            WORKTRUNK_CONFIG_PATH=str(repo / '.config/worktrunk/config.toml'),
+            WORKTRUNK_APPROVALS_PATH=str(folder / 'approvals.toml'),
+        )
         assert shutil.which('wt'), 'Install worktrunk before running workspace checks'
 
         def git(*args, cwd=checkout):
@@ -41,8 +45,13 @@ def main():
             return result.stdout.strip()
 
         def invoke(branch, *options, cwd=checkout, success=True):
-            result = subprocess.run([sys.executable, str(helper), '--no-switch', branch, *options],
-                                    cwd=cwd, env=env, text=True, capture_output=True)
+            result = subprocess.run(
+                [sys.executable, str(helper), '--no-switch', branch, *options],
+                cwd=cwd,
+                env=env,
+                text=True,
+                capture_output=True,
+            )
             assert (result.returncode == 0) == success, result.stderr
             return json.loads(result.stdout) if success else result.stderr
 
@@ -60,8 +69,12 @@ def main():
             assert (checkout / 'example.txt').read_text() == 'uncommitted\n'
             assert git('rev-parse', 'HEAD') == original_head
             assert invoke('agent/fix-auth') == first, 'Retry did not reuse the workspace'
-            windows = subprocess.run(base + ['list-windows', '-t', first['session'], '-F', '#{window_name}'],
-                                     check=True, capture_output=True, text=True).stdout.splitlines()
+            windows = subprocess.run(
+                base + ['list-windows', '-t', first['session'], '-F', '#{window_name}'],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout.splitlines()
             assert windows == ['code', 'shell'], windows
             linked = Path(first['worktree'])
             (linked / 'example.txt').write_text('task commit\n')
@@ -79,11 +92,15 @@ def main():
             assert 'primary checkout' in invoke('main', success=False)
             assert 'Invalid branch' in invoke('invalid branch', success=False)
             assert '--base only applies' in invoke('existing-task', '--base', 'main', success=False)
-            listed = subprocess.run([sys.executable, str(helper), '--list'], cwd=linked, env=env,
-                                    text=True, capture_output=True, check=True).stdout
+            listed = subprocess.run(
+                [sys.executable, str(helper), '--list'], cwd=linked, env=env, text=True, capture_output=True, check=True
+            ).stdout
             assert 'agent/add-tests' in listed and 'agent/fix-auth' in listed
             assert first['worktree'] in (folder / 'zoxide.log').read_text()
-            print('Workspace checks passed: isolation, dirty source preservation, reuse, linked bases, existing branches, guards, listing')
+            print(
+                'Workspace checks passed: isolation, dirty source preservation, reuse, '
+                'linked bases, existing branches, guards, listing'
+            )
         finally:
             subprocess.run(base + ['kill-server'], capture_output=True)
 

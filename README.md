@@ -12,28 +12,61 @@ Clone this repository to `~/dotfiles`, then run:
 sh ~/dotfiles/install.sh
 ```
 
-The installer moves existing files to a timestamped directory under
-`~/.local/state/dotfiles-backups/`, then creates symlinks. Re-running it leaves
-correct links unchanged.
-The tmux configuration is linked at both `~/.tmux.conf` and its XDG path
-so older Ubuntu tmux releases also load it. Git worktree checkouts are supported;
-set `DOTFILES=/path/to/checkout` when installing from a different location.
+The installer installs missing CLI dependencies, links configuration files, then
+prepares Neovim plugins, Tree-sitter parsers, and isolated Python test/debug tools.
+Existing configuration files are moved to a timestamped directory under
+`~/.local/state/dotfiles-backups/`; correct links and installed executables are
+left in place. It does not upgrade existing tools. Neovim must be 0.12 or newer;
+setup stops with an upgrade message if an older version is already installed.
 
-Install the core tools on macOS:
+Prerequisites: Homebrew on macOS (with Apple's Command Line Tools), or Homebrew
+or Nix on Linux. Install your package manager before running the bootstrap.
+Ubuntu apt-only hosts can still use `--links-only` and install tools manually;
+the complete automated dependency setup requires Homebrew or Nix. Linux Nix
+installs explicitly allow Terraform's BUSL license for that invocation.
+
+The shared inventory is [`scripts/dependencies.tsv`](scripts/dependencies.tsv):
+
+| Group | Managed dependencies |
+| --- | --- |
+| Core | Git, Zsh, curl, unzip, Neovim, ripgrep, GitHub CLI, kubectl, Zsh autosuggestions, Herdr, OpenCode |
+| Workspace | Python 3, tmux, fzf, zoxide, sesh, jj, **Worktrunk (`wt`)**, Lazygit |
+| Editor | fd, Go/gofmt, gopls, BasedPyright, Ruff, Terraform, terraform-ls, TFLint, Delve, uv, Tree-sitter CLI, C compiler |
+
+On macOS, the C compiler comes from Apple's Command Line Tools rather than
+Homebrew. On Linux Nix it is supplied by GCC. Homebrew and Nix resolve package
+runtime dependencies. Herdr's Nix install uses its upstream flake. Neovim's
+`vim.pack` installs plugins at the revisions in `nvim-pack-lock.json`.
+
+Useful setup commands:
 
 ```sh
-brew install zsh tmux neovim ripgrep fzf herdr lazygit
+# Audit or preview missing dependencies without installing anything.
+sh ~/dotfiles/scripts/setup-dependencies.sh --check
+sh ~/dotfiles/scripts/setup-dependencies.sh --dry-run
+
+# Link configuration without installing dependencies or compiling parsers.
+sh ~/dotfiles/install.sh --links-only
+
+# Desktop hosts only: iTerm2 (macOS) / WezTerm (Linux Nix), plus Nerd Font.
+sh ~/dotfiles/scripts/setup-desktop.sh
 ```
 
-Install Herdr on Ubuntu with its official stable installer. Download and
-inspect the script first; it verifies the selected release binary's SHA-256:
+Desktop installation is separate so SSH-only hosts do not install a terminal
+application or fonts. VS Code and Cursor are optional editors; their existing
+installations receive the shared settings. Other agent CLIs selected through
+machine-local `agents.lua` (such as Claude and Codex), optional pyenv/envman
+integrations, credentials, and project libraries remain machine/project-specific.
+Authenticate GitHub CLI and your chosen model provider after installing.
 
-```sh
-curl -fsSL https://herdr.dev/install.sh -o /tmp/herdr-install.sh
-less /tmp/herdr-install.sh
-sh /tmp/herdr-install.sh
-herdr integration install opencode
-```
+The tmux configuration is linked at both `~/.tmux.conf` and its XDG path for
+older Ubuntu tmux releases. Git worktree checkouts are supported; set
+`DOTFILES=/path/to/checkout` when installing from a different location.
+
+Run `make test` to check package mappings, missing-tool detection, repeat runs,
+failure handling, workspaces, and the Neovim configuration without installing
+packages. `make lint` checks shell syntax and Python style; `make check` runs both.
+`:checkhealth dotfiles` reports every tool from the shared inventory.
 
 ## Git workflow
 
@@ -42,16 +75,8 @@ management, and rebasing. Gitsigns remains configured in Neovim for reviewing
 and staging individual hunks while editing; Diffview is available for detailed
 diffs and file history.
 
-Install Lazygit on macOS or Ubuntu with:
-
-```sh
-sh ~/dotfiles/scripts/setup-lazygit.sh
-sh ~/dotfiles/install.sh
-```
-
-Setup uses Homebrew on macOS, an existing Nix profile on Linux, or the official
-Lazygit 0.66.2 Linux release binary with SHA-256 verification. Linux release
-binaries install under `~/.local/bin` and do not require sudo. An existing
+Lazygit is part of the workspace dependency group, so `install.sh` and
+`scripts/setup-workspace.sh` install it with Homebrew or Linux Nix. An existing
 Lazygit installation is left in place.
 
 Launch `lazygit` or `lg` from a repository in another Herdr/tmux pane or tab.
@@ -78,40 +103,29 @@ previews, `Space hs` stages, and `Space hr` discards the hunk. In Visual mode,
 keymaps, and configuration ideas. This repository uses its own `vim.pack`
 configuration.
 
-Neovim installs pinned Oil `v2.16.0` and fzf-lua on first launch through its
-built-in `vim.pack` manager. The tracked `.config/nvim/nvim-pack-lock.json`
-keeps both operating systems on the same exact revisions.
+Neovim installs its plugins through the built-in `vim.pack` manager. The tracked
+`.config/nvim/nvim-pack-lock.json` keeps both operating systems on the same
+exact revisions. This configuration requires Neovim 0.12 or newer.
 
-This configuration requires Neovim 0.12 or newer for `vim.pack`. It uses
-its native LSP client, gopls for Go, BasedPyright for Python,
-and terraform-ls for Terraform. On macOS, install their supporting tools:
+For editor setup alone, or to rerun parser and Python tooling setup:
 
 ```sh
-brew install go gopls basedpyright terraform-ls ruff tree-sitter-cli fd delve uv
-brew install terraform-linters/tap/tflint
-brew install hashicorp/tap/terraform
 sh ~/dotfiles/scripts/setup-nvim.sh
 ```
 
-The setup script installs missing terraform-ls, fd, TFLint, Delve, and uv on
-macOS, exposes gofmt when a Go version-manager launcher leaves it off PATH,
-and installs the configured Tree-sitter parsers. It creates an isolated
-`python-tools` environment in Neovim's data directory with pytest and debugpy.
-Project `.venv`/`venv` interpreters take precedence for tests and debugged code;
-install pytest and project dependencies in those environments yourself.
-It requires a C compiler. On Linux hosts with Nix, setup installs missing fd,
-terraform-ls, TFLint, Ruff, Tree-sitter CLI, and ripgrep into the user profile.
-On Ubuntu without Nix, it installs missing `fd-find` through apt (using sudo
-when needed) and installs the official terraform-ls 0.39.1 binary in
-`~/.local/bin` after verifying its SHA-256 checksum. Install the remaining
-executables through your package manager or their official distributions,
-then run the script. Parser installation is explicit; normal startup never
-downloads parsers. Use `:DotfilesParsers` to install them again after updates.
-Ubuntu's `fd-find` package provides `fdfind`; setup, folder search, and health
-checks accept either `fd` or `fdfind`. For Neovim system clipboard access on
-Ubuntu, install `wl-clipboard` for Wayland or `xclip` for X11. macOS uses its
-built-in clipboard tools. Stock Ubuntu Neovim packages may be older than the
-required version; check `nvim --version` before running setup.
+This installs missing tools from the shared inventory, exposes gofmt when a Go
+version-manager launcher leaves it off PATH, compiles the configured parsers,
+and creates an isolated `python-tools` environment with pytest and debugpy in
+Neovim's data directory. A separate Delve adapter supports Go 1.21–1.24.
+Project `.venv`/`venv` interpreters take precedence for tests and debugging;
+install pytest and project libraries in those environments yourself.
+
+Parser installation is explicit; normal startup never downloads parsers.
+Use `:DotfilesParsers` to install them after updates, and `:DotfilesHealth`
+to check CLI and editor dependencies. Ubuntu's `fdfind` is accepted in place
+of `fd`. Linux desktop clipboard support requires `wl-clipboard` (Wayland)
+or `xclip` (X11); the desktop setup installs both on Linux Nix. macOS uses
+its built-in clipboard tools.
 
 Shared VS Code settings use tool discovery instead of user-specific extension
 and Minikube paths. Keep any local YAML schema registrations and executable
@@ -355,11 +369,12 @@ they no longer rename the shared window.
 Validate configuration changes with:
 
 ```sh
-nvim --headless -i NONE '+luafile tests/nvim.lua' '+qa!'
-nvim --headless -i NONE '+luafile tests/python-imports.lua' '+qa!'
-nvim --headless -i NONE '+luafile tests/projects.lua' '+qa!'
-nvim --headless -i NONE '+luafile tests/devtools.lua' '+qa!'
+make test        # tests/nvim.lua, tests/projects.lua, and the Python checks
+make test-tools  # tests/python-imports.lua and tests/devtools.lua (needs setup-nvim.sh)
 ```
+
+Each file can also run alone, e.g.
+`nvim --headless -i NONE '+luafile tests/nvim.lua' '+qa!'`.
 
 Install the remaining Ubuntu tools through apt, Nix, or their official
 packages. Keep credentials, SSH keys, Git identity, and host-specific work
@@ -432,12 +447,9 @@ sh ~/dotfiles/install.sh
 source ~/.zshrc
 ```
 
-Setup installs missing tools with Homebrew or an existing Nix installation.
-On other Linux installations, use the upstream instructions for
-[zoxide](https://github.com/ajeetdsouza/zoxide#installation),
-[sesh](https://github.com/joshmedeski/sesh#how-to-install), and
-[Jujutsu](https://docs.jj-vcs.dev/latest/install-and-setup/), plus tmux and fzf,
-then rerun setup.
+Workspace setup installs missing Python, tmux, fzf, zoxide, sesh, jj, Worktrunk,
+and Lazygit with Homebrew or Linux Nix, using the shared dependency inventory.
+The full `install.sh` already includes this group.
 
 Use `z dotfiles` to jump to a visited directory or `zi` for an interactive
 directory picker. `sesh-pick` selects or creates a tmux project session;
@@ -479,7 +491,7 @@ agent-session --list
 
 Each task gets a Git worktree, a tmux workspace with `code` and `shell` windows,
 and an OpenCode agent opened through Sidekick in the editor. Worktrees are
-created by [Worktrunk](https://worktrunk.dev) (`brew install worktrunk`), so
+created by [Worktrunk](https://worktrunk.dev) (installed by the bootstrap), so
 `wt list`, `wt merge` and `wt remove` work on them too, and project hooks in
 `.config/wt.toml` run on creation. New worktrees live beside the primary
 checkout under `<repository>.worktrees/`, set by `.config/worktrunk/config.toml`. They start at the

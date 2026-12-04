@@ -1,4 +1,4 @@
--- Plugin browsing, search, formatting, and project language support.
+-- Core editor options; loaded before plugins so mapleader applies to them.
 
 -- Keep plugin-local bindings and global shortcuts on the same prefix.
 vim.g.mapleader = ' '

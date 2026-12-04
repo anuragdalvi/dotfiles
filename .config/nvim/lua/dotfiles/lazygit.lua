@@ -3,7 +3,7 @@ local sessions = {}
 
 function M.open()
   if vim.fn.executable('lazygit') ~= 1 then
-    vim.notify('Run scripts/setup-lazygit.sh to install Lazygit.', vim.log.levels.WARN)
+    vim.notify('Install Lazygit with scripts/setup-workspace.sh.', vim.log.levels.WARN)
     return
   end
   local project_root = require('dotfiles.project').root()

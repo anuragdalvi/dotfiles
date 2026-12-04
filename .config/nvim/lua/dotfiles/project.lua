@@ -27,12 +27,19 @@ function M.root(bufnr)
   return root or vim.fs.root(name, '.git') or vim.fs.dirname(name)
 end
 
-function M.python(root)
-  root = root or M.root()
+-- The interpreter of a project-local virtual environment, if there is one.
+function M.venv_python(root)
   for _, dir in ipairs({ '.venv', 'venv' }) do
     local python = vim.fs.joinpath(root, dir, 'bin', 'python')
     if vim.fn.executable(python) == 1 then return python end
   end
+end
+
+-- The interpreter for running a project's tests and debugger.
+function M.python(root)
+  root = root or M.root()
+  local venv = M.venv_python(root)
+  if venv then return venv end
   if vim.env.VIRTUAL_ENV then
     local python = vim.fs.joinpath(vim.env.VIRTUAL_ENV, 'bin', 'python')
     if vim.fn.executable(python) == 1 then return python end

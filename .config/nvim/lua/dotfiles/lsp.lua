@@ -1,4 +1,5 @@
 local fzf = require 'fzf-lua'
+local project = require 'dotfiles.project'
 -- [[ Language support ]]
 -- Keep gd useful before LspAttach, instead of silently using Neovim's
 -- text-based local declaration search when no language server is attached.
@@ -106,30 +107,15 @@ if vim.fn.executable 'basedpyright-langserver' == 1 then
       python = {},
       basedpyright = { analysis = { autoImportCompletions = true } },
     },
-    root_markers = { {
-      'pyrightconfig.json',
-      'pyproject.toml',
-      'setup.py',
-      'setup.cfg',
-      'requirements.txt',
-      'Pipfile',
-    }, '.git' },
+    root_markers = project.python_markers,
     before_init = function(_, config)
       -- Prefer a project-local environment; never share a global interpreter
       -- setting across independent Python workspaces.
       config.settings = config.settings or {}
       config.settings.python = config.settings.python or {}
-      if config.settings.python.pythonPath then return end
-      local root = config.root_dir
-      if not root then return end
-      for _, dir in ipairs({ '.venv', 'venv' }) do
-        local python = vim.fs.joinpath(root, dir, 'bin', 'python')
-        if vim.fn.executable(python) == 1 then
-          config.settings.python.pythonPath = python
-          return
-        end
-      end
-      -- Otherwise let BasedPyright use project config / the launch environment.
+      if config.settings.python.pythonPath or not config.root_dir then return end
+      -- Without a venv, BasedPyright uses project config / the launch environment.
+      config.settings.python.pythonPath = project.venv_python(config.root_dir)
     end,
   })
   vim.lsp.enable 'basedpyright'
@@ -141,7 +127,7 @@ if vim.fn.executable 'terraform-ls' == 1 then
     cmd = { 'terraform-ls', 'serve' },
     filetypes = { 'terraform', 'terraform-vars' },
     root_dir = function(bufnr, on_dir)
-      on_dir(require('dotfiles.project').root(bufnr))
+      on_dir(project.root(bufnr))
     end,
   })
   vim.lsp.enable 'terraformls'
@@ -188,7 +174,5 @@ vim.api.nvim_create_autocmd('LspAttach', {
         vim.notify('Python interpreter: ' .. python)
       end, { nargs = 1, complete = 'file', desc = 'Set this Python workspace interpreter' })
     end
-
-
   end,
 })

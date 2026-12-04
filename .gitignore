@@ -1,2 +1,4 @@
+.DS_Store
 nvim.log
 .config/nvim/agents.lua
+__pycache__/

@@ -171,7 +171,7 @@ end
 -- `wt merge` from it in a terminal tab, Ctrl-x removes it (and its tmux session).
 vim.keymap.set('n', '<Space>Aw', function()
   if vim.fn.executable('wt') == 0 then
-    return vim.notify('Install worktrunk: brew install worktrunk', vim.log.levels.ERROR)
+    return vim.notify('Install Worktrunk (wt) with scripts/setup-workspace.sh.', vim.log.levels.ERROR)
   end
   local root = require('dotfiles.project').root()
   local listed = vim.system({ 'wt', '-C', root, 'list', '--format=json' }, { text = true }):wait()

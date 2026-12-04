@@ -1,57 +1,90 @@
 #!/bin/sh
+# Link this repository's configuration into $HOME and, unless --links-only is
+# given, install the shared tool inventory and editor tooling.
 set -eu
 
+usage() {
+  printf 'Usage: %s [--links-only]\n' "$0" >&2
+  exit 2
+}
+
+setup_dependencies=true
+for arg in "$@"; do
+  case $arg in
+    --links-only) setup_dependencies=false ;;
+    *) usage ;;
+  esac
+done
+
 DOTFILES=${DOTFILES:-"$HOME/dotfiles"}
-BACKUP_DIR=${XDG_STATE_HOME:-"$HOME/.local/state"}/dotfiles-backups/$(date +%Y%m%d-%H%M%S)
 CONFIG_HOME=${XDG_CONFIG_HOME:-"$HOME/.config"}
+BACKUP_DIR=${XDG_STATE_HOME:-"$HOME/.local/state"}/dotfiles-backups/$(date +%Y%m%d-%H%M%S)
 
 if [ ! -e "$DOTFILES/.git" ]; then
   printf 'Expected the dotfiles repository at %s\n' "$DOTFILES" >&2
   exit 1
 fi
-DOTFILES=$(CDPATH= cd "$DOTFILES" && pwd -P)
+DOTFILES=$(CDPATH='' cd "$DOTFILES" && pwd -P)
+. "$DOTFILES/scripts/lib.sh"
 
+# Symlink a tracked file into place, moving any existing target to BACKUP_DIR.
 link_file() {
-  source=$1
-  target=$2
+  src=$1
+  dest=$2
 
-  if [ ! -e "$source" ]; then
-    printf 'Missing tracked source; leaving target unchanged: %s\n' "$source" >&2
+  if [ ! -e "$src" ]; then
+    printf 'Missing tracked source; leaving target unchanged: %s\n' "$src" >&2
     return 1
   fi
 
-  mkdir -p "$(dirname "$target")"
+  mkdir -p "$(dirname "$dest")"
 
   # Existing directory-level links can already make both paths the same file.
-  if [ -e "$target" ] && [ "$source" -ef "$target" ]; then
-    printf 'Already active through parent link: %s\n' "$target"
+  if [ -e "$dest" ] && [ "$src" -ef "$dest" ]; then
+    printf 'Already active through parent link: %s\n' "$dest"
     return
   fi
 
-  if [ -L "$target" ] && [ "$(readlink "$target")" = "$source" ]; then
-    printf 'Already linked: %s\n' "$target"
+  if [ -L "$dest" ] && [ "$(readlink "$dest")" = "$src" ]; then
+    printf 'Already linked: %s\n' "$dest"
     return
   fi
 
-  if [ -e "$target" ] || [ -L "$target" ]; then
-    backup="$BACKUP_DIR/${target#"$HOME"/}"
+  if [ -e "$dest" ] || [ -L "$dest" ]; then
+    backup="$BACKUP_DIR/${dest#"$HOME"/}"
     mkdir -p "$(dirname "$backup")"
-    mv "$target" "$backup"
-    printf 'Backed up %s to %s\n' "$target" "$backup"
+    mv "$dest" "$backup"
+    printf 'Backed up %s to %s\n' "$dest" "$backup"
   fi
 
-  ln -sfn "$source" "$target"
-  printf 'Linked %s\n' "$target"
+  ln -sfn "$src" "$dest"
+  printf 'Linked %s\n' "$dest"
 }
+
+# VS Code is always linked; Cursor shares its settings when it is installed.
+link_editor_settings() {
+  app_support=$1
+  for editor in Code Cursor; do
+    user_dir="$app_support/$editor/User"
+    [ "$editor" = Code ] || [ -d "$user_dir" ] || continue
+    link_file "$DOTFILES/vscode/settings.json" "$user_dir/settings.json"
+    link_file "$DOTFILES/vscode/keybindings.json" "$user_dir/keybindings.json"
+  done
+}
+
+# Fail before touching $HOME if a required tool cannot be installed.
+if [ "$setup_dependencies" = true ]; then
+  sh "$DOTFILES/scripts/setup-dependencies.sh"
+fi
 
 link_file "$DOTFILES/zshrc" "$HOME/.zshrc"
 link_file "$DOTFILES/.config/tmux/tmux.conf" "$CONFIG_HOME/tmux/tmux.conf"
 link_file "$DOTFILES/.config/tmux/agent-session.py" "$CONFIG_HOME/tmux/agent-session.py"
+# Older Ubuntu tmux releases do not discover the XDG configuration path.
+link_file "$DOTFILES/.config/tmux/tmux.conf" "$HOME/.tmux.conf"
 link_file "$DOTFILES/.config/worktrunk/config.toml" "$CONFIG_HOME/worktrunk/config.toml"
 link_file "$DOTFILES/.config/sesh/sesh.toml" "$CONFIG_HOME/sesh/sesh.toml"
 link_file "$DOTFILES/.config/sesh/picker.sh" "$CONFIG_HOME/sesh/picker.sh"
-# Older Ubuntu tmux releases do not discover the XDG configuration path.
-link_file "$DOTFILES/.config/tmux/tmux.conf" "$HOME/.tmux.conf"
 link_file "$DOTFILES/.config/nvim/init.lua" "$CONFIG_HOME/nvim/init.lua"
 link_file "$DOTFILES/.config/nvim/lua/dotfiles" "$CONFIG_HOME/nvim/lua/dotfiles"
 link_file "$DOTFILES/.config/nvim/nvim-pack-lock.json" "$CONFIG_HOME/nvim/nvim-pack-lock.json"
@@ -65,22 +98,12 @@ link_file "$DOTFILES/.config/opencode/command/review.md" "$CONFIG_HOME/opencode/
 case $(uname -s) in
   Linux)
     link_file "$DOTFILES/.config/wezterm/wezterm.lua" "$CONFIG_HOME/wezterm/wezterm.lua"
-    link_file "$DOTFILES/vscode/settings.json" "$CONFIG_HOME/Code/User/settings.json"
-    link_file "$DOTFILES/vscode/keybindings.json" "$CONFIG_HOME/Code/User/keybindings.json"
-    if [ -d "$CONFIG_HOME/Cursor/User" ]; then
-      link_file "$DOTFILES/vscode/settings.json" "$CONFIG_HOME/Cursor/User/settings.json"
-      link_file "$DOTFILES/vscode/keybindings.json" "$CONFIG_HOME/Cursor/User/keybindings.json"
-    fi
+    link_editor_settings "$CONFIG_HOME"
     ;;
   Darwin)
     # Lazygit uses this native path when launched without XDG_CONFIG_HOME.
     link_file "$DOTFILES/.config/lazygit/config.yml" "$HOME/Library/Application Support/lazygit/config.yml"
-    link_file "$DOTFILES/vscode/settings.json" "$HOME/Library/Application Support/Code/User/settings.json"
-    link_file "$DOTFILES/vscode/keybindings.json" "$HOME/Library/Application Support/Code/User/keybindings.json"
-    if [ -d "$HOME/Library/Application Support/Cursor/User" ]; then
-      link_file "$DOTFILES/vscode/settings.json" "$HOME/Library/Application Support/Cursor/User/settings.json"
-      link_file "$DOTFILES/vscode/keybindings.json" "$HOME/Library/Application Support/Cursor/User/keybindings.json"
-    fi
+    link_editor_settings "$HOME/Library/Application Support"
     printf 'iTerm2: enable Preferences > Profiles > Keys > Natural Text Editing.\n'
     ;;
   *)
@@ -88,8 +111,8 @@ case $(uname -s) in
     ;;
 esac
 
-if command -v herdr >/dev/null 2>&1; then
+# Editor parsers compile against the linked Neovim configuration.
+if [ "$setup_dependencies" = true ]; then
+  sh "$DOTFILES/scripts/setup-nvim.sh"
   herdr integration install opencode
-else
-  printf 'Herdr is not installed. See README.md for the platform command.\n'
 fi
