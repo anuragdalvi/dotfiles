@@ -122,25 +122,88 @@ end, { desc = 'Send file to agent' })
 vim.keymap.set('x', '<Space>Av', function()
   send('{selection}')
 end, { desc = 'Send selection to agent' })
-vim.keymap.set('n', '<Space>An', function()
+-- Neovim's config dir is .../nvim; the workspace helper is a sibling under tmux.
+local session_script = vim.fs.joinpath(vim.fs.dirname(vim.fn.stdpath('config')), 'tmux', 'agent-session.py')
+
+-- Create or reopen a Worktrunk worktree + tmux workspace and switch to it.
+function M.workspace(branch)
   local root = require('dotfiles.project').root()
+  vim.system({ 'python3', session_script, '--no-switch', '--from', root, branch }, { text = true }, vim.schedule_wrap(function(result)
+    if result.code ~= 0 then
+      vim.notify(result.stderr or 'Workspace creation failed', vim.log.levels.ERROR)
+      return
+    end
+    local workspace = vim.json.decode(result.stdout)
+    if vim.env.TMUX then
+      local switched = vim.system({ 'tmux', 'switch-client', '-t', workspace.session }, { text = true }):wait()
+      if switched.code ~= 0 then vim.notify(switched.stderr, vim.log.levels.ERROR) end
+    else
+      vim.notify('Workspace ready: tmux attach -t ' .. workspace.session)
+    end
+  end))
+end
+vim.keymap.set('n', '<Space>An', function()
   vim.ui.input({ prompt = 'New agent worktree branch: ' }, function(branch)
-    if not branch or vim.trim(branch) == '' then return end
-    -- Neovim's config dir is .../nvim; the helper is a sibling under tmux.
-    local script = vim.fs.joinpath(vim.fs.dirname(vim.fn.stdpath('config')), 'tmux', 'agent-session.py')
-    vim.system({ 'python3', script, '--no-switch', '--from', root, branch }, { text = true }, vim.schedule_wrap(function(result)
-      if result.code ~= 0 then
-        vim.notify(result.stderr or 'Workspace creation failed', vim.log.levels.ERROR)
-        return
-      end
-      local workspace = vim.json.decode(result.stdout)
-      if vim.env.TMUX then
-        local switched = vim.system({ 'tmux', 'switch-client', '-t', workspace.session }, { text = true }):wait()
-        if switched.code ~= 0 then vim.notify(switched.stderr, vim.log.levels.ERROR) end
-      else
-        vim.notify('Workspace ready: tmux attach -t ' .. workspace.session)
-      end
-    end))
+    if branch and vim.trim(branch) ~= '' then M.workspace(vim.trim(branch)) end
   end)
 end, { desc = 'Create agent worktree workspace' })
+
+-- Kill the tmux workspace agent-session.py opened for a worktree, if any.
+local function kill_workspace(path)
+  local sessions = vim.system({ 'tmux', 'list-sessions', '-F', '#{session_name}\t#{@dotfiles_worktree}' }, { text = true }):wait()
+  for line in vim.gsplit(sessions.stdout or '', '\n', { trimempty = true }) do
+    local name, owner = line:match('^(.-)\t(.*)$')
+    if owner == path then vim.system({ 'tmux', 'kill-session', '-t', name }):wait() end
+  end
+end
+
+-- Space A w: pick a task worktree. Enter opens its workspace, Ctrl-g runs
+-- `wt merge` from it in a terminal tab, Ctrl-x removes it (and its tmux session).
+vim.keymap.set('n', '<Space>Aw', function()
+  if vim.fn.executable('wt') == 0 then
+    return vim.notify('Install worktrunk: brew install worktrunk', vim.log.levels.ERROR)
+  end
+  local root = require('dotfiles.project').root()
+  local listed = vim.system({ 'wt', '-C', root, 'list', '--format=json' }, { text = true }):wait()
+  if listed.code ~= 0 then return vim.notify(listed.stderr, vim.log.levels.ERROR) end
+  local paths, entries = {}, {}
+  for _, item in ipairs(vim.json.decode(listed.stdout).items) do
+    if item.branch and item.worktree and not item.worktree.main then
+      paths[item.branch] = item.worktree.path
+      entries[#entries + 1] = table.concat({ item.branch, (item.display or {}).symbols or '', item.worktree.path }, '\t')
+    end
+  end
+  if #entries == 0 then return vim.notify('No task worktrees; create one with Space A n') end
+  local function pick(selected)
+    local branch = selected and selected[1] and selected[1]:match('^[^\t]+')
+    return branch, branch and paths[branch]
+  end
+  require('fzf-lua').fzf_exec(entries, {
+    prompt = 'Worktree> ',
+    fzf_opts = { ['--no-multi'] = true, ['--delimiter'] = '\t', ['--header'] = 'enter: open  ctrl-g: merge  ctrl-x: remove' },
+    actions = {
+      ['default'] = function(selected)
+        local branch = pick(selected)
+        if branch then M.workspace(branch) end
+      end,
+      ['ctrl-g'] = function(selected)
+        local _, path = pick(selected)
+        if path then vim.cmd('tabnew | terminal wt -C ' .. vim.fn.shellescape(path) .. ' merge') end
+      end,
+      ['ctrl-x'] = function(selected)
+        local branch, path = pick(selected)
+        if not branch then return end
+        if vim.fs.normalize(path) == vim.fs.normalize(root) then
+          return vim.notify('Leave this worktree before removing it', vim.log.levels.WARN)
+        end
+        if vim.fn.confirm('Remove worktree ' .. branch .. '?', '&Yes\n&No', 2) ~= 1 then return end
+        kill_workspace(path)
+        vim.system({ 'wt', '-C', root, 'remove', '--foreground', branch }, { text = true }, vim.schedule_wrap(function(result)
+          if result.code ~= 0 then return vim.notify(result.stderr, vim.log.levels.ERROR) end
+          vim.notify('Removed worktree ' .. branch)
+        end))
+      end,
+    },
+  })
+end, { desc = 'Pick agent worktree' })
 return M

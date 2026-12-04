@@ -1,0 +1,5 @@
+# Worktrunk user config (linked to ~/.config/worktrunk/config.toml by install.sh).
+# Keep task worktrees together beside the primary checkout, e.g.
+# ~/code/project.worktrees/agent-fix-auth. agent-session.py relies on Worktrunk
+# for this layout; `wt config create` prints every other option.
+worktree-path = "{{ repo_path }}/../{{ repo }}.worktrees/{{ branch | sanitize }}"

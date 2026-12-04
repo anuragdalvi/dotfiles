@@ -25,6 +25,33 @@ require('vscode').setup({
 })
 vim.cmd.colorscheme 'vscode'
 
+-- Use the editor's neutral grays for every mode instead of colored blocks.
+local colors = require('vscode.colors').get_colors()
+local statusline_theme = {}
+for _, mode in ipairs({ 'normal', 'insert', 'visual', 'replace', 'command', 'terminal', 'inactive' }) do
+  statusline_theme[mode] = {
+    a = { fg = colors.vscFront, bg = colors.vscLeftMid, gui = 'bold' },
+    b = { fg = colors.vscFront, bg = colors.vscTabOutside },
+    c = { fg = colors.vscPopupFront, bg = colors.vscBack },
+  }
+end
+
+require('lualine').setup({
+  options = {
+    theme = statusline_theme,
+    globalstatus = true,
+  },
+  sections = {
+    lualine_a = { 'mode' },
+    lualine_b = { 'branch', 'diff', 'diagnostics' },
+    lualine_c = { { 'filename', path = 1 } },
+    lualine_x = { 'encoding', 'filetype' },
+    lualine_y = { 'progress' },
+    lualine_z = { 'location' },
+  },
+  extensions = { 'nvim-tree' },
+})
+
 require('ibl').setup(require('indent-rainbowline').make_opts({}))
 
 require('aerial').setup({

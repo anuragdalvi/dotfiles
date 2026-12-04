@@ -30,7 +30,11 @@ def main():
             (binaries / name).write_text(text)
             (binaries / name).chmod(0o755)
         env = dict(os.environ, PATH=str(binaries) + ':' + os.environ['PATH'],
-                   DOTFILES_ZOXIDE_LOG=str(folder / 'zoxide.log'))
+                   DOTFILES_ZOXIDE_LOG=str(folder / 'zoxide.log'),
+                   # Use the dotfiles Worktrunk config, not whatever is installed.
+                   WORKTRUNK_CONFIG_PATH=str(repo / '.config/worktrunk/config.toml'),
+                   WORKTRUNK_APPROVALS_PATH=str(folder / 'approvals.toml'))
+        assert shutil.which('wt'), 'Install worktrunk before running workspace checks'
 
         def git(*args, cwd=checkout):
             result = subprocess.run(['git', '-C', str(cwd), *args], check=True, capture_output=True, text=True)
@@ -75,7 +79,7 @@ def main():
             assert 'primary checkout' in invoke('main', success=False)
             assert 'Invalid branch' in invoke('invalid branch', success=False)
             assert '--base only applies' in invoke('existing-task', '--base', 'main', success=False)
-            listed = subprocess.run([sys.executable, str(helper), '--list'], cwd=linked,
+            listed = subprocess.run([sys.executable, str(helper), '--list'], cwd=linked, env=env,
                                     text=True, capture_output=True, check=True).stdout
             assert 'agent/add-tests' in listed and 'agent/fix-auth' in listed
             assert first['worktree'] in (folder / 'zoxide.log').read_text()

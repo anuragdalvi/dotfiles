@@ -70,6 +70,10 @@
       "rev": "79be2ec0c8ba79d3e24184fc31d611245528fc67",
       "src": "https://github.com/NicolasGB/jj.nvim"
     },
+    "lualine.nvim": {
+      "rev": "221ce6b2d999187044529f49da6554a92f740a96",
+      "src": "https://github.com/nvim-lualine/lualine.nvim"
+    },
     "mini.ai": {
       "rev": "f40e4fe729a568357218d599edb5ca107cf94af4",
       "src": "https://github.com/nvim-mini/mini.ai"

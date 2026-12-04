@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Create/reopen a Git worktree with a tmux editor and persistent Sidekick agent."""
+"""Create/reopen a Worktrunk worktree with a tmux editor and persistent Sidekick agent.
+
+Worktrunk owns the worktree itself (path template, hooks, reuse); this script
+adds the tmux workspace and the Sidekick agent inside its editor.
+"""
 import argparse
 import hashlib
 import json
@@ -22,17 +26,17 @@ def git(directory, *args, check=True):
     return run(['git', '-C', str(directory), *args], check=check)
 
 
+def wt(directory, *args):
+    # Worktrunk reports progress on stderr; keep stdout free for --no-switch JSON.
+    result = subprocess.run(['wt', '-C', str(directory), *args], text=True,
+                            stdout=subprocess.PIPE, stderr=sys.stderr)
+    if result.returncode:
+        raise RuntimeError('wt ' + args[0] + ' failed')
+    return result.stdout
+
+
 def worktrees(directory):
-    records, entry = [], {}
-    for field in git(directory, 'worktree', 'list', '--porcelain', '-z').stdout.split('\0'):
-        if not field:
-            if entry:
-                records.append(entry)
-                entry = {}
-        else:
-            key, _, value = field.partition(' ')
-            entry[key] = value
-    return records
+    return [item for item in json.loads(wt(directory, 'list', '--format=json'))['items'] if item.get('worktree')]
 
 
 def main():
@@ -46,9 +50,11 @@ def main():
     args = parser.parse_args()
     directory = Path(args.directory).expanduser().resolve()
     git(directory, 'rev-parse', '--show-toplevel')  # Fail before any mutation outside a Git repo.
+    if not shutil.which('wt'):
+        raise RuntimeError('Missing executable: wt (brew install worktrunk)')
     if args.list:
         for entry in worktrees(directory):
-            print(entry.get('branch', 'detached').removeprefix('refs/heads/'), entry['worktree'], sep='\t')
+            print(entry.get('branch') or 'detached', entry['worktree']['path'], sep='\t')
         return
     # The agent CLI itself is checked by dotfiles.ai, which knows the
     # machine-local command from ~/.config/nvim/agents.lua.
@@ -65,39 +71,26 @@ def main():
     valid = git(directory, 'check-ref-format', '--branch', branch, check=False)
     if valid.returncode or valid.stdout.strip() != branch:
         raise RuntimeError('Invalid branch name: ' + branch)
-    # The primary worktree is the first record, including when invoked from a linked worktree.
     entries = worktrees(directory)
-    primary = Path(entries[0]['worktree'])
-    if 'bare' in entries[0]:
-        raise RuntimeError('Start from a non-bare repository or worktree')
-    repo_name = primary.name
+    existing = next((entry for entry in entries if entry.get('branch') == branch), None)
+    if existing and existing['worktree']['main']:
+        raise RuntimeError('That branch is checked out in the primary checkout; choose a separate task branch')
+    exists = existing or git(directory, 'show-ref', '--verify', '--quiet', 'refs/heads/' + branch, check=False).returncode == 0
+    if exists and args.base:
+        raise RuntimeError('--base only applies to a new branch')
+    command = ['switch', branch, '--no-cd']
+    if not exists:
+        # Start at the invoking checkout's commit (Worktrunk defaults to the default branch).
+        base = git(directory, 'rev-parse', '--verify', '--end-of-options', (args.base or 'HEAD') + '^{commit}').stdout.strip()
+        command += ['--create', '--base', base]
+    wt(directory, *command)
+    created = next((entry for entry in worktrees(directory) if entry.get('branch') == branch), None)
+    if not created:
+        raise RuntimeError('Worktrunk did not create a worktree for ' + branch)
+    target = Path(created['worktree']['path']).resolve()
+    primary = next(entry for entry in entries if entry['worktree']['main'])
+    repo_name = Path(primary['worktree']['path']).name
     slug = re.sub(r'[^A-Za-z0-9_-]+', '-', branch).strip('-')[:48]
-    suffix = hashlib.sha256(branch.encode()).hexdigest()[:8]
-    target = primary.parent / (repo_name + '.worktrees') / (slug + '-' + suffix)
-    existing = next((entry for entry in entries if entry.get('branch') == 'refs/heads/' + branch), None)
-    if existing:
-        if args.base:
-            raise RuntimeError('--base only applies to a new branch')
-        target = Path(existing['worktree']).resolve()
-        if target == primary.resolve():
-            raise RuntimeError('That branch is checked out in the primary checkout; choose a separate task branch')
-        if not target.is_dir():
-            raise RuntimeError('The branch has a missing worktree; inspect git worktree list before retrying')
-    else:
-        if target.exists():
-            raise RuntimeError('Worktree destination already exists: ' + str(target))
-        exists = git(directory, 'show-ref', '--verify', '--quiet', 'refs/heads/' + branch, check=False).returncode == 0
-        if exists and args.base:
-            raise RuntimeError('--base only applies to a new branch')
-        base_commit = None
-        if not exists:
-            base_commit = git(directory, 'rev-parse', '--verify', '--end-of-options', (args.base or 'HEAD') + '^{commit}').stdout.strip()
-        target.parent.mkdir(parents=True, exist_ok=True)
-        command = ['worktree', 'add']
-        if not exists:
-            command += ['-b', branch]
-        command += [str(target), branch if exists else base_commit]
-        git(directory, *command)
     identity = hashlib.sha256(str(target).encode()).hexdigest()[:8]
     repo_slug = re.sub(r'[^A-Za-z0-9_-]+', '-', repo_name)[:28]
     name = f'{repo_slug}-{slug[:28]}-{identity}'

@@ -117,6 +117,9 @@ Shared VS Code settings use tool discovery instead of user-specific extension
 and Minikube paths. Keep any local YAML schema registrations and executable
 overrides in machine-local or project settings.
 
+The bottom statusline uses lualine to show the editing mode, Git branch,
+changed-line counts, diagnostics, relative file path, and cursor position.
+
 Frequent Neovim keys:
 
 | Key | Action |
@@ -475,15 +478,20 @@ agent-session --list
 ```
 
 Each task gets a Git worktree, a tmux workspace with `code` and `shell` windows,
-and an OpenCode agent opened through Sidekick in the editor. New worktrees live
-beside the primary checkout under `<repository>.worktrees/`. They start at the
+and an OpenCode agent opened through Sidekick in the editor. Worktrees are
+created by [Worktrunk](https://worktrunk.dev) (`brew install worktrunk`), so
+`wt list`, `wt merge` and `wt remove` work on them too, and project hooks in
+`.config/wt.toml` run on creation. New worktrees live beside the primary
+checkout under `<repository>.worktrees/`, set by `.config/worktrunk/config.toml`. They start at the
 current commit unless `--base` is supplied; uncommitted edits stay in the source
 checkout. An existing branch can be used if it is not checked out in the primary
 checkout. Re-running a task reuses its worktree and workspace instead of
 resetting the branch or starting another editor.
 
 From your current session, `Ctrl-b N` asks for a task branch and switches to its
-workspace. Inside Neovim, `Space A n` does the same. Outside tmux, the shell
+workspace. Inside Neovim, `Space A n` does the same, and `Space A w` lists task
+worktrees: Enter opens one's workspace, `Ctrl-g` runs `wt merge` from it, and
+`Ctrl-x` removes it along with its tmux session. Outside tmux, the shell
 command attaches to the new workspace; the Neovim shortcut prints the attach
 command instead. Install the helper with `sh ~/dotfiles/install.sh`, reload
 Zsh and tmux, and restart Neovim after updating this configuration.

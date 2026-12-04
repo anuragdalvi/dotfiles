@@ -26,6 +26,9 @@ local plugins = {
     src = 'https://github.com/nvim-tree/nvim-web-devicons',
   },
   {
+    src = 'https://github.com/nvim-lualine/lualine.nvim',
+  },
+  {
     src = 'https://github.com/nvim-treesitter/nvim-treesitter',
   },
   {
