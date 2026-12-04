@@ -48,7 +48,17 @@ require('sidekick').setup({
     picker = 'fzf-lua',
     mux = { enabled = true, backend = 'tmux', create = 'terminal' },
     tools = tools,
-    win = { layout = 'right', split = { width = 80 } },
+    win = {
+      layout = 'right',
+      split = { width = 80 },
+      keys = {
+        -- Neovim's terminal only encodes Shift+Enter for kitty-protocol apps,
+        -- but its child here is Sidekick's tmux client, so the agent got a
+        -- plain Enter (submit). Hand tmux the CSI u sequence directly; tmux
+        -- forwards it to the agents (which use modifyOtherKeys) as Shift+Enter.
+        newline = { '<S-CR>', function(t) t:send('\27[13;2u') end, mode = 't', desc = 'insert newline in agent prompt' },
+      },
+    },
   },
 })
 

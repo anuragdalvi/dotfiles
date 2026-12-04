@@ -11,6 +11,21 @@ config.keys = {
     mods = 'CTRL|SHIFT',
     action = wezterm.action.SpawnCommandInNewTab { cwd = wezterm.home_dir },
   },
+  -- Give tmux and Neovim an unambiguous Shift+Enter (CSI u) so it can reach
+  -- Neovim mappings such as the Sidekick prompt newline. Other programs keep
+  -- receiving a plain Enter, since shells would print the raw sequence.
+  {
+    key = 'Enter',
+    mods = 'SHIFT',
+    action = wezterm.action_callback(function(window, pane)
+      local process = pane:get_foreground_process_name() or ''
+      if process:match('/tmux$') or process:match('/nvim$') then
+        window:perform_action(wezterm.action.SendString('\x1b[13;2u'), pane)
+      else
+        window:perform_action(wezterm.action.SendKey { key = 'Enter' }, pane)
+      end
+    end),
+  },
 }
 config.enable_tab_bar = false
 config.scrollback_lines = 10000
