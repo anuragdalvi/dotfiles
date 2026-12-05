@@ -7,25 +7,43 @@ local repository = vim.fs.root(vim.uv.fs_realpath(source) or source, '.git')
 -- Sourced plugins are listed in the inventory but are not executables.
 local not_executable = { ['zsh-autosuggestions'] = true }
 
--- Executables from scripts/dependencies.tsv, the inventory setup installs.
+-- Rows of scripts/dependencies.tsv, the inventory setup installs.
 local function inventory()
   local path = repository and vim.fs.joinpath(repository, 'scripts', 'dependencies.tsv')
   if not path or vim.fn.filereadable(path) ~= 1 then return nil, path end
-  local tools = {}
+  local tools, extensions = {}, {}
   for _, line in ipairs(vim.fn.readfile(path)) do
-    local executable = line:match('^%s*[^#%s]+%s+(%S+)')
-    if executable and not not_executable[executable] then tools[#tools + 1] = executable end
+    local executable, package = line:match('^%s*[^#%s]+%s+(%S+)%s+(%S+)')
+    local extension = package and package:match('^gh:(.+)')
+    if extension then
+      extensions[#extensions + 1] = extension
+    elseif executable and not not_executable[executable] then
+      tools[#tools + 1] = executable
+    end
   end
-  return tools
+  return { tools = tools, extensions = extensions }
+end
+
+local function check_gh_extensions(extensions)
+  if #extensions == 0 or vim.fn.executable('gh') ~= 1 then return end
+  local installed = vim.system({ 'gh', 'extension', 'list' }, { text = true }):wait(5000).stdout or ''
+  for _, extension in ipairs(extensions) do
+    if installed:find(extension, 1, true) then
+      vim.health.ok('gh extension: ' .. extension)
+    else
+      vim.health.warn('gh extension ' .. extension .. ' is missing', { 'Run scripts/setup-workspace.sh' })
+    end
+  end
 end
 
 function M.check()
   vim.health.start('Dotfiles development tools')
-  local tools, path = inventory()
-  if not tools then
+  local found, path = inventory()
+  if not found then
     vim.health.error('Tool inventory not found: ' .. tostring(path), { 'Link the configuration with install.sh' })
-    tools = {}
+    found = { tools = {}, extensions = {} }
   end
+  local tools = found.tools
   -- gofmt ships with Go rather than as its own package.
   table.insert(tools, 'gofmt')
   for _, tool in ipairs(tools) do
@@ -36,6 +54,7 @@ function M.check()
       vim.health.warn(tool .. ' is missing', { 'Run scripts/setup-nvim.sh' })
     end
   end
+  check_gh_extensions(found.extensions)
 
   local python = vim.fn.stdpath('data') .. '/python-tools/bin/python'
   if vim.fn.executable(python) ~= 1 then

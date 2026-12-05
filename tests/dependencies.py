@@ -31,6 +31,22 @@ nix() {
   [ "$TEST_FAIL" = 0 ] || return 42
   mock_installed=1
 }
+gh() {
+  case "$1 $2" in
+    'extension list')
+      if [ "$mock_installed" = 0 ] || [ "$TEST_NO_EXPOSE" = 1 ]; then
+        case " $TEST_MISSING " in *' gh-dash '*) return 0 ;; esac
+      fi
+      printf 'gh dash\tdlvhdr/gh-dash\tv4.0.0\n'
+      ;;
+    'extension install')
+      printf 'gh %s\n' "$*" >> "$TEST_LOG"
+      [ "$TEST_FAIL" = 0 ] || return 42
+      mock_installed=1
+      ;;
+    *) return 1 ;;
+  esac
+}
 nvim() { [ "$TEST_OLD_NVIM" = 0 ]; }
 . "$0" "$@"
 """
@@ -64,6 +80,17 @@ def main():
         result, packages = run('--group=workspace')
         assert result.returncode == 0 and not packages, 'Reinstalled existing tools'
 
+        # GitHub CLI extensions install through gh on any backend, even without brew/nix.
+        result, packages = run('--group=workspace', missing='gh-dash', backend='none', system='Linux')
+        assert result.returncode == 0, result.stderr
+        assert packages.strip() == 'gh extension install dlvhdr/gh-dash', packages
+
+        result, packages = run('--dry-run', '--group=workspace', missing='gh-dash wt')
+        assert 'Would install gh extensions: dlvhdr/gh-dash' in result.stdout and not packages
+
+        result, packages = run('--group=workspace', missing='gh-dash gh')
+        assert result.returncode == 1 and 'need gh' in result.stderr and not packages
+
         result, packages = run('--check', '--group=workspace', missing='wt')
         assert result.returncode == 1 and 'Missing wt' in result.stdout and not packages
 
@@ -94,7 +121,7 @@ def main():
         result, packages = run('--invalid')
         assert result.returncode == 2 and not packages
 
-    print('Dependency checks passed: mappings, audit, preview, idempotency, failures, compiler and Neovim guards')
+    print('Dependency checks passed: mappings, gh extensions, audit, preview, idempotency, failures, guards')
 
 
 if __name__ == '__main__':

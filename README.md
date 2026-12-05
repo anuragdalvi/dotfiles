@@ -30,7 +30,7 @@ The shared inventory is [`scripts/dependencies.tsv`](scripts/dependencies.tsv):
 | Group | Managed dependencies |
 | --- | --- |
 | Core | Git, Zsh, curl, unzip, Neovim, ripgrep, GitHub CLI, kubectl, Zsh autosuggestions, Herdr, OpenCode |
-| Workspace | Python 3, tmux, fzf, zoxide, sesh, jj, **Worktrunk (`wt`)**, Lazygit |
+| Workspace | Python 3, tmux, fzf, zoxide, sesh, jj, **Worktrunk (`wt`)**, Lazygit, gh-dash (`gh` extension) |
 | Editor | fd, Go/gofmt, gopls, BasedPyright, Ruff, Terraform, terraform-ls, TFLint, Delve, uv, Tree-sitter CLI, C compiler |
 
 On macOS, the C compiler comes from Apple's Command Line Tools rather than
@@ -92,6 +92,26 @@ Inside Neovim, `Space g s` opens Lazygit at the current repository root in a
 floating terminal. Its normal `q` quits Lazygit and closes the float. To hide
 it while keeping it running, press `Ctrl-\ Ctrl-n`, then `q`; `Space g s`
 reopens the same process. Neogit is still available through `:Neogit`.
+
+### Pull request dashboard
+
+[gh-dash](https://gh-dash.dev/) (`gh dash`, or `prefix G` for a tmux popup)
+lists pull requests and issues across every repository: **Needs my review**,
+**My pull requests**, **Involved**, and **Recently merged**. It is installed as
+a GitHub CLI extension by the workspace group; run `gh auth login` first. The
+shared configuration is `.config/gh-dash/config.yml`.
+
+On a pull request, `T` fetches its branch and opens it as an agent workspace
+(a Worktrunk worktree plus a tmux session with Neovim and the Sidekick agent),
+the same workspace `Space A n` creates. The local clone is found by its
+`origin` under `~/repos`, `~/projects`, or `~/code`; set
+`DOTFILES_REPO_ROOTS` (colon-separated) in `~/.zshrc.local` to change that.
+Branches from forks are not on `origin`, so use `C` (checkout) for those.
+Use it from tmux so the new session can open beside the dashboard.
+
+This repository is public, so keep organization-specific sections out of the
+shared file: copy it to a machine-local path and set `GH_DASH_CONFIG` to it in
+`~/.zshrc.local`.
 
 Existing Gitsigns keys stay available: `]h`/`[h` navigate hunks, `Space hp`
 previews, `Space hs` stages, and `Space hr` discards the hunk. In Visual mode,
@@ -406,8 +426,8 @@ Herdr uses these workspace keys:
 
 tmux uses `Ctrl-b v` to split right, `Ctrl-b -` to split down, and prefix plus
 `h/j/k/l` to focus panes, matching Herdr. Prefix plus `q` detaches, `x` confirms
-pane closure, `K` opens Sesh, and `r` reloads configuration. Default arrow-key
-pane navigation also works.
+pane closure, `K` opens Sesh, `G` opens the gh-dash pull request dashboard, and
+`r` reloads configuration. Default arrow-key pane navigation also works.
 
 Without the prefix, `Ctrl-h/j/k/l` moves between tmux panes and Neovim splits
 as one grid (smart-splits.nvim), and `Alt-h/j/k/l` resizes. Those keys no longer

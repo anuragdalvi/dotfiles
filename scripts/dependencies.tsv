@@ -1,5 +1,6 @@
 # Shared CLI inventory read by setup-dependencies.sh and :checkhealth dotfiles.
-# Columns: group  executable  Homebrew-formula (- = system package)  Nix-installable
+# Columns: group  executable  Homebrew-formula  Nix-installable
+# "-" = a system package; "gh:owner/repo" = a GitHub CLI extension (any backend).
 core git git nixpkgs#git
 core zsh zsh nixpkgs#zsh
 core curl curl nixpkgs#curl
@@ -31,3 +32,4 @@ editor dlv delve nixpkgs#delve
 editor uv uv nixpkgs#uv
 editor tree-sitter tree-sitter-cli nixpkgs#tree-sitter
 editor cc - nixpkgs#gcc
+workspace gh-dash gh:dlvhdr/gh-dash gh:dlvhdr/gh-dash

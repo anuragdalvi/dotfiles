@@ -1,0 +1,56 @@
+# gh-dash: pull request and issue dashboard across repositories.
+# Open with `gh dash`, or prefix + G in tmux. Linked by install.sh to
+# ~/.config/gh-dash/config.yml. Keep organization-specific sections out of this
+# public file: point GH_DASH_CONFIG at a machine-local copy in ~/.zshrc.local.
+prSections:
+  - title: Needs my review
+    filters: >-
+      is:open
+      review-requested:@me
+      -is:draft
+  - title: My pull requests
+    filters: >-
+      is:open
+      author:@me
+  - title: Involved
+    filters: >-
+      is:open
+      involves:@me
+      -author:@me
+  - title: Recently merged
+    filters: >-
+      is:merged
+      author:@me
+    limit: 10
+
+issuesSections:
+  - title: Assigned
+    filters: >-
+      is:open
+      assignee:@me
+  - title: Created
+    filters: >-
+      is:open
+      author:@me
+  - title: Mentioned
+    filters: >-
+      is:open
+      mentions:@me
+
+defaults:
+  view: prs
+  refetchIntervalMinutes: 5
+  preview:
+    open: true
+    width: 0.5
+
+keybindings:
+  prs:
+    # Check out the pull request in a Worktrunk worktree with a tmux session,
+    # Neovim, and the Sidekick agent (the same workspace as Space A n). The
+    # local clone is found by its origin under DOTFILES_REPO_ROOTS.
+    - key: T
+      name: task worktree + agent
+      command: >-
+        python3 "${XDG_CONFIG_HOME:-$HOME/.config}/tmux/agent-session.py"
+        --repo {{.RepoName}} --fetch {{.HeadRefName}}

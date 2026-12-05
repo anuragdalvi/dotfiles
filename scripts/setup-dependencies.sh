@@ -39,7 +39,15 @@ selected_dependencies() {
   done <"$inventory"
 }
 
+# GitHub CLI extensions are not on PATH; ask gh which ones are installed.
+has_gh_extension() {
+  has gh && gh extension list 2>/dev/null |
+    awk -v repo="$1" '{ for (i = 1; i <= NF; i++) if ($i == repo) found = 1 } END { exit !found }'
+}
+
+# has_tool EXECUTABLE PACKAGE
 has_tool() {
+  case $2 in gh:*) has_gh_extension "${2#gh:}"; return ;; esac
   case $1 in
     zsh-autosuggestions)
       # A sourced Zsh plugin; look where zshrc looks for it.
@@ -60,13 +68,22 @@ has_tool() {
 
 missing=0
 unavailable=false
+needs_backend=false
+extensions=''
 set --
 # A here-document keeps the loop in this shell so "set --" collects packages.
 while read -r category executable formula installable; do
   [ -n "$executable" ] || continue
-  has_tool "$executable" && continue
+  has_tool "$executable" "$formula" && continue
   missing=$((missing + 1))
   printf 'Missing %s (%s)\n' "$executable" "$category"
+  case $formula in
+    gh:*)
+      extensions="$extensions ${formula#gh:}"
+      continue
+      ;;
+  esac
+  needs_backend=true
   case $backend in
     brew)
       if [ "$formula" != - ]; then
@@ -88,25 +105,34 @@ EOF
 if [ "$action" = check ]; then
   [ "$missing" -eq 0 ] || exit 1
 elif [ "$missing" -gt 0 ]; then
-  [ "$backend" != none ] || die 'Install Homebrew (macOS/Linux) or Nix (Linux), then rerun setup.'
+  if [ "$needs_backend" = true ] && [ "$backend" = none ]; then
+    die 'Install Homebrew (macOS/Linux) or Nix (Linux), then rerun setup.'
+  fi
   [ "$unavailable" = false ] || exit 1
   if [ "$action" = plan ]; then
-    printf 'Would install with %s:' "$backend"
-    printf ' %s' "$@"
-    printf '\n'
-  elif [ "$#" -gt 0 ]; then
-    if [ "$backend" = brew ]; then
+    if [ "$#" -gt 0 ]; then
+      printf 'Would install with %s:' "$backend"
+      printf ' %s' "$@"
+      printf '\n'
+    fi
+    [ -z "$extensions" ] || printf 'Would install gh extensions:%s\n' "$extensions"
+  else
+    if [ "$#" -gt 0 ] && [ "$backend" = brew ]; then
       brew install "$@"
-    else
+    elif [ "$#" -gt 0 ]; then
       # Terraform's BUSL license requires this opt-in when using nixpkgs.
       NIXPKGS_ALLOW_UNFREE=1
       export NIXPKGS_ALLOW_UNFREE
       nix_profile_install --impure "$@"
     fi
+    if [ -n "$extensions" ]; then
+      has gh || die 'GitHub CLI extensions need gh; run setup without --group to install it.'
+      for extension in $extensions; do gh extension install "$extension"; done
+    fi
     # Fail clearly if a package did not expose the expected executable.
-    while read -r _ executable _ _; do
-      [ -z "$executable" ] || has_tool "$executable" ||
-        die "Installation did not expose $executable on PATH."
+    while read -r _ executable formula _; do
+      [ -z "$executable" ] || has_tool "$executable" "$formula" ||
+        die "Installation did not expose $executable."
     done <<EOF
 $(selected_dependencies)
 EOF

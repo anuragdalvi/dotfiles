@@ -37,6 +37,7 @@ def main():
             # Use the dotfiles Worktrunk config, not whatever is installed.
             WORKTRUNK_CONFIG_PATH=str(repo / '.config/worktrunk/config.toml'),
             WORKTRUNK_APPROVALS_PATH=str(folder / 'approvals.toml'),
+            DOTFILES_REPO_ROOTS=str(folder),
         )
         assert shutil.which('wt'), 'Install worktrunk before running workspace checks'
 
@@ -89,6 +90,18 @@ def main():
             git('branch', 'existing-task')
             existing = invoke('existing-task')
             assert git('branch', '--show-current', cwd=Path(existing['worktree'])) == 'existing-task'
+            # A pull request branch that exists only on the remote is tracked, not recreated.
+            # --repo finds the clone by its GitHub origin, as gh-dash's T key does.
+            git('remote', 'add', 'origin', 'git@github.com:Example/widgets.git')
+            git('update-ref', 'refs/remotes/origin/review/pr-branch', task_head)
+            review = invoke('review/pr-branch', '--repo', 'example/widgets', cwd=folder)
+            review_path = Path(review['worktree'])
+            assert review_path.parent == folder / 'repo with spaces.worktrees'
+            assert git('rev-parse', 'HEAD', cwd=review_path) == task_head
+            assert git('rev-parse', '--abbrev-ref', '@{upstream}', cwd=review_path) == 'origin/review/pr-branch'
+            assert 'No local clone of example/missing' in invoke('x', '--repo', 'example/missing', success=False)
+            git('update-ref', 'refs/remotes/origin/review/other', task_head)
+            assert '--base only applies' in invoke('review/other', '--base', 'main', success=False)
             assert 'primary checkout' in invoke('main', success=False)
             assert 'Invalid branch' in invoke('invalid branch', success=False)
             assert '--base only applies' in invoke('existing-task', '--base', 'main', success=False)
