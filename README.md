@@ -559,10 +559,13 @@ lives in a skill that loads only when used.
 | --- | --- | --- | --- |
 | `/plan <change>` | built-in `plan` | none | No |
 | `/grill [plan]` | current agent | `grill-me` | No (asks one question at a time) |
-| `/review [focus]` | `code-review` | `code-review` (+ Go/Python/Terraform references) | No |
-| `/security-review [focus]` | `security-review` | `security-review` | No |
-| `/test <target>` | `test-writer` | `writing-tests` | Test files only |
-| `/debug <failure>` | `debugger` | `debugging` | No (proposes a diff) |
+| `/grill-docs [plan]` | current agent | `grill-me` | Writes ADRs and `GLOSSARY.md` after you agree |
+| `/review [focus]` | `code-review` | `code-review` + `go-review`, `python-review`, `terraform-review` | No |
+| `/review-grill [focus]` | `code-review` subagent, then current agent | `code-review` + language skill, then `grill-me` | Only after you approve the fix list |
+| `/api-review [target]` | `code-review` | `code-review` + `api-review` (Google AIPs) | No |
+| `/security-review [focus]` | `security-review` | `security-review` (+ `terraform-review`) | No |
+| `/test <target>` | `test-writer` | `writing-tests` + language skill | Test files only |
+| `/debug <failure>` | `debugger` | `debugging` + language skill | No (proposes a diff) |
 | `/docs [change]` | `docs-writer` | none | Markdown and `docs/` only |
 | `/deslop` | current agent | none | Lines this branch added |
 | `/commit [notes]` | current agent | `pr-description` | Commits, never pushes |
