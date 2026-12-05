@@ -17,6 +17,7 @@ lint:
 test: test-unit
 test-unit:
 	python3 tests/dependencies.py
+	python3 tests/install.py
 	python3 tests/workspaces.py
 	$(call NVIM_TEST,tests/nvim.lua)
 	$(call NVIM_TEST,tests/projects.lua)

@@ -549,6 +549,72 @@ close its task workspace. Use `git worktree list` to find the exact path, then
 agent/fix-auth`. Git's normal checks protect uncommitted work and unmerged
 branches; no automatic cleanup or force removal is configured.
 
+## Agent subagents and skills
+
+OpenCode gets task-specific subagents for the development loop. Each agent is a
+short prompt with least-privilege permissions; the long procedure it follows
+lives in a skill that loads only when used.
+
+| Command | Runs as | Skill | Can edit |
+| --- | --- | --- | --- |
+| `/plan <change>` | built-in `plan` | none | No |
+| `/grill [plan]` | current agent | `grill-me` | No (asks one question at a time) |
+| `/review [focus]` | `code-review` | `code-review` (+ Go/Python/Terraform references) | No |
+| `/security-review [focus]` | `security-review` | `security-review` | No |
+| `/test <target>` | `test-writer` | `writing-tests` | Test files only |
+| `/debug <failure>` | `debugger` | `debugging` | No (proposes a diff) |
+| `/docs [change]` | `docs-writer` | none | Markdown and `docs/` only |
+| `/deslop` | current agent | none | Lines this branch added |
+| `/commit [notes]` | current agent | `pr-description` | Commits, never pushes |
+| `/pr [context]` | `pr-writer` | `pr-description` | No |
+
+The primary agent can also delegate to them by description ("use the
+code-review subagent"). OpenCode's built-in `explore` (read-only search) and
+`general` subagents are kept as they are. Subagent commands run as subtasks
+with fresh context, so long reviews do not fill the main session.
+
+Agents, commands, skills, global rules, and per-machine settings differ between
+machines, so they live in a separate private repository,
+**opencode-agent-skills**, cloned to `~/opencode-agent-skills` on each machine
+(or wherever `DOTFILES_LOCAL` points). A work machine can clone its own
+repository instead:
+
+```
+~/opencode-agent-skills/opencode/
+  AGENTS.md              opencode.jsonc
+  agents/<name>.md       commands/<name>.md       skills/<name>/SKILL.md
+```
+
+`install.sh` links each entry separately:
+
+- `agents/*.md` → `~/.config/opencode/agents/`
+- `commands/*.md` → `~/.config/opencode/commands/`
+- `skills/*/` → `~/.claude/skills/`, which both OpenCode and Claude Code read
+- `AGENTS.md` → `~/.config/opencode/AGENTS.md`, rules for every session
+
+`zshrc` points `OPENCODE_CONFIG` at that repository's `opencode.jsonc`, which
+OpenCode merges over the shared one here. Plugins (such as the pinned
+dynamic-context-pruning plugin), models, providers, and API keys go there, so
+nothing machine- or employer-specific lands in this public repository.
+
+Rerun `sh ~/dotfiles/install.sh --links-only` after adding, renaming, or
+removing an entry; links to removed entries are cleaned up, and other files in
+the target directories are left alone. Without a clone, the installer links
+everything else and prints a reminder.
+
+The shared `opencode.jsonc`:
+
+- Connects the Context7 MCP server for current library documentation (no key
+  needed) and defines a disabled Playwright server to enable per project.
+- Denies edits to `.env` files, keys, certificates, and Terraform state.
+- Asks before `sudo`, pushes, hard resets, `rm -rf`, Terraform apply/destroy,
+  and kubectl apply/delete. Agents narrow this further.
+
+Agents inherit the session's model; set `model` in an agent's frontmatter or
+in the per-machine config to pin one. The configuration uses OpenCode's
+current V1 schema (`agent`, `command`, `permission`); revisit it when upgrading
+to a release that requires the V2 `agents`/`permissions` format.
+
 ## Updates
 
 ```sh

@@ -18,6 +18,9 @@ done
 
 DOTFILES=${DOTFILES:-"$HOME/dotfiles"}
 CONFIG_HOME=${XDG_CONFIG_HOME:-"$HOME/.config"}
+# The opencode-agent-skills repository (agents, commands, and skills), cloned
+# beside this one; personal and work machines can each use their own.
+DOTFILES_LOCAL=${DOTFILES_LOCAL:-"$HOME/opencode-agent-skills"}
 BACKUP_DIR=${XDG_STATE_HOME:-"$HOME/.local/state"}/dotfiles-backups/$(date +%Y%m%d-%H%M%S)
 
 if [ ! -e "$DOTFILES/.git" ]; then
@@ -50,6 +53,12 @@ link_file() {
     return
   fi
 
+  # A dangling link holds no data worth backing up, e.g. after a file was
+  # moved out of this repository or DOTFILES_LOCAL.
+  if [ -L "$dest" ] && [ ! -e "$dest" ]; then
+    rm "$dest"
+  fi
+
   if [ -e "$dest" ] || [ -L "$dest" ]; then
     backup="$BACKUP_DIR/${dest#"$HOME"/}"
     mkdir -p "$(dirname "$backup")"
@@ -59,6 +68,41 @@ link_file() {
 
   ln -sfn "$src" "$dest"
   printf 'Linked %s\n' "$dest"
+}
+
+# link_entries DEST_DIR SRC_DIR...
+# Link each entry of the source directories separately, so unmanaged files can
+# live beside them in DEST_DIR. An entry in an earlier source directory wins
+# over one with the same name in a later one.
+link_entries() {
+  dest_dir=$1
+  shift
+  seen='/'
+  for src_dir in "$@"; do
+    for src in "$src_dir"/*; do
+      [ -e "$src" ] || continue
+      name=${src##*/}
+      case $seen in */"$name"/*) continue ;; esac
+      seen="$seen$name/"
+      link_file "$src" "$dest_dir/$name"
+    done
+  done
+  prune_stale_links "$dest_dir"
+}
+
+# Remove links into this repository or DOTFILES_LOCAL whose source was renamed
+# or deleted. Links owned by anything else are left alone.
+prune_stale_links() {
+  [ -d "$1" ] || return 0
+  for link in "$1"/*; do
+    [ -L "$link" ] && [ ! -e "$link" ] || continue
+    case $(readlink "$link") in
+      "$DOTFILES"/* | "$DOTFILES_LOCAL"/*)
+        rm "$link"
+        printf 'Removed stale link %s\n' "$link"
+        ;;
+    esac
+  done
 }
 
 # VS Code is always linked; Cursor shares its settings when it is installed.
@@ -93,8 +137,25 @@ link_file "$DOTFILES/.config/lazygit/config.yml" "$CONFIG_HOME/lazygit/config.ym
 link_file "$DOTFILES/.config/gh-dash/config.yml" "$CONFIG_HOME/gh-dash/config.yml"
 link_file "$DOTFILES/.config/opencode/opencode.jsonc" "$CONFIG_HOME/opencode/opencode.jsonc"
 link_file "$DOTFILES/.config/opencode/tui.json" "$CONFIG_HOME/opencode/tui.json"
-link_file "$DOTFILES/.config/opencode/agent/reviewer.md" "$CONFIG_HOME/opencode/agent/reviewer.md"
-link_file "$DOTFILES/.config/opencode/command/review.md" "$CONFIG_HOME/opencode/command/review.md"
+# Agents, commands, and skills come from the opencode-agent-skills repository.
+if [ ! -d "$DOTFILES_LOCAL/opencode" ]; then
+  printf 'No OpenCode agents or skills linked: clone opencode-agent-skills to %s (or set DOTFILES_LOCAL).\n' "$DOTFILES_LOCAL" >&2
+fi
+for kind in agents commands; do
+  link_entries "$CONFIG_HOME/opencode/$kind" "$DOTFILES_LOCAL/opencode/$kind"
+done
+# Rules for every session; the per-machine opencode.jsonc loads through
+# OPENCODE_CONFIG (see zshrc) rather than a link.
+if [ -f "$DOTFILES_LOCAL/opencode/AGENTS.md" ]; then
+  link_file "$DOTFILES_LOCAL/opencode/AGENTS.md" "$CONFIG_HOME/opencode/AGENTS.md"
+fi
+# Agent Skills (SKILL.md) are shared: OpenCode and Claude Code both read ~/.claude/skills.
+link_entries "$HOME/.claude/skills" "$DOTFILES_LOCAL/opencode/skills"
+# Earlier versions linked into OpenCode's singular directory names.
+for legacy in agent command; do
+  prune_stale_links "$CONFIG_HOME/opencode/$legacy"
+  rmdir "$CONFIG_HOME/opencode/$legacy" 2>/dev/null || true
+done
 
 case $(uname -s) in
   Linux)

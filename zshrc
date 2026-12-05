@@ -21,6 +21,10 @@ export GOTOOLCHAIN="auto"
 export AWS_PAGER=""
 # Default editor; ~/.zshrc.local may override it.
 export EDITOR=${EDITOR:-nvim} VISUAL=${VISUAL:-nvim}
+# Per-machine OpenCode settings (plugins, models, keys), merged over the shared config.
+_dotfiles_opencode=${DOTFILES_LOCAL:-$HOME/opencode-agent-skills}/opencode/opencode.jsonc
+[[ -f $_dotfiles_opencode ]] && export OPENCODE_CONFIG=${OPENCODE_CONFIG:-$_dotfiles_opencode}
+unset _dotfiles_opencode
 
 # Homebrew completions live outside Zsh's default system completion paths.
 if (( $+commands[brew] )); then
