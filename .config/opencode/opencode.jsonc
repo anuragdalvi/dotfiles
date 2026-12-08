@@ -12,18 +12,69 @@
   // opencode-agent-skills/opencode/opencode.jsonc, which zshrc loads through
   // OPENCODE_CONFIG and OpenCode merges over this file.
   "mcp": {
-    // Current library documentation. Works without a key at a lower rate
-    // limit; add a CONTEXT7_API_KEY header in the per-machine file for more.
-    "context7": {
-      "type": "remote",
-      "url": "https://mcp.context7.com/mcp",
-      "enabled": true
-    },
-    // Browser automation for front-end work; enable per project.
-    "playwright": {
-      "type": "local",
-      "command": ["npx", "-y", "@playwright/mcp@latest"],
-      "enabled": false
+    "servers": {
+      // Current library documentation. Works without a key at a lower rate
+      // limit; add a CONTEXT7_API_KEY header in the per-machine file for more.
+      "context7": {
+        "type": "remote",
+        "url": "https://mcp.context7.com/mcp"
+      },
+      // Browser automation for front-end work; enable per project.
+      "playwright": {
+        "type": "local",
+        "command": ["npx", "-y", "@playwright/mcp@latest"],
+        "disabled": true
+      },
+      "terraform-registry-mcp": {
+        "type": "local",
+        // The 1.0.0 executable lacks a Node shebang.
+        "command": [
+          "npx", "-y", "--package=terraform-registry-mcp@1.0.0",
+          "--call", "node \"$(command -v terraform-registry-mcp)\""
+        ],
+        "protocol": "legacy"
+      },
+      "awslabs.aws-documentation-mcp-server": {
+        "type": "local",
+        "command": ["uvx", "awslabs.aws-documentation-mcp-server@latest"],
+        "protocol": "legacy"
+      },
+      "github": {
+        "type": "remote",
+        "url": "https://api.githubcopilot.com/mcp/readonly",
+        "headers": {
+          "X-MCP-Toolsets": "actions,pull_requests,repos"
+        },
+        "protocol": "legacy"
+      },
+      // Enable after provisioning the dedicated, namespace-scoped kubeconfig.
+      "kubernetes": {
+        "type": "local",
+        "command": [
+          "sh", "-c",
+          "exec npx -y kubernetes-mcp-server@0.2.0 --config \"${XDG_CONFIG_HOME:-$HOME/.config}/opencode/kubernetes-mcp.toml\""
+        ],
+        "environment": {
+          "KUBECONFIG": "{env:HOME}/.kube/mcp-viewer.kubeconfig"
+        },
+        "protocol": "legacy",
+        "disabled": true
+      },
+      // Enable after filling in the local URL and scoped service account token files.
+      "grafana": {
+        "type": "local",
+        "command": [
+          "docker", "run", "--rm", "-i",
+          "-e", "GRAFANA_URL", "-e", "GRAFANA_SERVICE_ACCOUNT_TOKEN",
+          "grafana/mcp-grafana", "-t", "stdio", "--disable-write"
+        ],
+        "environment": {
+          "GRAFANA_URL": "{file:~/.secrets/opencode/grafana-url}",
+          "GRAFANA_SERVICE_ACCOUNT_TOKEN": "{file:~/.secrets/opencode/grafana-service-account-token}"
+        },
+        "protocol": "legacy",
+        "disabled": true
+      }
     }
   },
   // Guard rails for every agent; agents/*.md narrow these further. The last

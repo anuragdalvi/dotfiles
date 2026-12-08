@@ -136,6 +136,7 @@ link_file "$DOTFILES/.config/herdr/config.toml" "$CONFIG_HOME/herdr/config.toml"
 link_file "$DOTFILES/.config/lazygit/config.yml" "$CONFIG_HOME/lazygit/config.yml"
 link_file "$DOTFILES/.config/gh-dash/config.yml" "$CONFIG_HOME/gh-dash/config.yml"
 link_file "$DOTFILES/.config/opencode/opencode.jsonc" "$CONFIG_HOME/opencode/opencode.jsonc"
+link_file "$DOTFILES/.config/opencode/kubernetes-mcp.toml" "$CONFIG_HOME/opencode/kubernetes-mcp.toml"
 link_file "$DOTFILES/.config/opencode/tui.json" "$CONFIG_HOME/opencode/tui.json"
 # Agents, commands, and skills come from the opencode-agent-skills repository.
 if [ ! -d "$DOTFILES_LOCAL/opencode" ]; then

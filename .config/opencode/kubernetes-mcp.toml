@@ -1,0 +1,8 @@
+read_only = true
+toolsets = ["core"]
+cluster_provider_strategy = "disabled"
+
+[[denied_resources]]
+group = ""
+version = "v1"
+kind = "Secret"
