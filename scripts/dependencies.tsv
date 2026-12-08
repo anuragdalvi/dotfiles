@@ -20,7 +20,7 @@ workspace sesh sesh nixpkgs#sesh
 workspace jj jj nixpkgs#jujutsu
 workspace wt worktrunk nixpkgs#worktrunk
 workspace lazygit lazygit nixpkgs#lazygit
-editor fd fd nixpkgs#fd
+workspace fd fd nixpkgs#fd
 editor go go nixpkgs#go
 editor gopls gopls nixpkgs#gopls
 editor basedpyright-langserver basedpyright nixpkgs#basedpyright

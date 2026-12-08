@@ -19,6 +19,7 @@ test-unit:
 	python3 tests/dependencies.py
 	python3 tests/install.py
 	python3 tests/workspaces.py
+	python3 tests/picker.py
 	$(call NVIM_TEST,tests/nvim.lua)
 	$(call NVIM_TEST,tests/projects.lua)
 

@@ -30,8 +30,8 @@ The shared inventory is [`scripts/dependencies.tsv`](scripts/dependencies.tsv):
 | Group | Managed dependencies |
 | --- | --- |
 | Core | Git, Zsh, curl, unzip, Neovim, ripgrep, GitHub CLI, kubectl, Zsh autosuggestions, Herdr, OpenCode |
-| Workspace | Python 3, tmux, fzf, zoxide, sesh, jj, **Worktrunk (`wt`)**, Lazygit, gh-dash (`gh` extension) |
-| Editor | fd, Go/gofmt, gopls, BasedPyright, Ruff, Terraform, terraform-ls, TFLint, Delve, uv, Tree-sitter CLI, C compiler |
+| Workspace | Python 3, tmux, fzf, zoxide, sesh, jj, **Worktrunk (`wt`)**, Lazygit, fd, gh-dash (`gh` extension) |
+| Editor | Go/gofmt, gopls, BasedPyright, Ruff, Terraform, terraform-ls, TFLint, Delve, uv, Tree-sitter CLI, C compiler |
 
 On macOS, the C compiler comes from Apple's Command Line Tools rather than
 Homebrew. On Linux Nix it is supplied by GCC. Homebrew and Nix resolve package
@@ -64,8 +64,8 @@ older Ubuntu tmux releases. Git worktree checkouts are supported; set
 `DOTFILES=/path/to/checkout` when installing from a different location.
 
 Run `make test` to check package mappings, missing-tool detection, repeat runs,
-failure handling, workspaces, and the Neovim configuration without installing
-packages. `make lint` checks shell syntax and Python style; `make check` runs both.
+failure handling, workspaces, the Sesh folder picker, and the Neovim
+configuration without installing packages. `make lint` checks shell syntax and Python style; `make check` runs both.
 `:checkhealth dotfiles` reports every tool from the shared inventory.
 
 ## Git workflow
@@ -468,8 +468,8 @@ source ~/.zshrc
 ```
 
 Workspace setup installs missing Python, tmux, fzf, zoxide, sesh, jj, Worktrunk,
-and Lazygit with Homebrew or Linux Nix, using the shared dependency inventory.
-The full `install.sh` already includes this group.
+Lazygit, and fd with Homebrew or Linux Nix, using the shared dependency
+inventory. The full `install.sh` already includes this group.
 
 Use `z dotfiles` to jump to a visited directory or `zi` for an interactive
 directory picker. `sesh-pick` selects or creates a tmux project session;
@@ -478,6 +478,9 @@ tmux sessions, the configured dotfiles project, and zoxide directory history.
 In the picker, press `Ctrl-f` to browse folders under your home directory,
 including folders you have not visited yet, and `Ctrl-s` to return to sessions.
 Select a folder and press Enter to create or switch to its tmux session.
+The folder list comes from fd, so hidden and gitignored folders are left out,
+as are `~/Library`, the Go module cache (`~/go/pkg`), and `node_modules`.
+On Ubuntu, `fdfind` from apt's `fd-find` package works in place of `fd`.
 Sesh manages tmux sessions; continue using Herdr's own workspace controls
 when running Herdr. Neovim's Persistence shortcuts restore editor sessions.
 
@@ -596,9 +599,11 @@ repository instead:
 - `AGENTS.md` → `~/.config/opencode/AGENTS.md`, rules for every session
 
 `zshrc` points `OPENCODE_CONFIG` at that repository's `opencode.jsonc`, which
-OpenCode merges over the shared one here. Plugins (such as the pinned
-dynamic-context-pruning plugin), models, providers, and API keys go there, so
-nothing machine- or employer-specific lands in this public repository.
+OpenCode merges over the shared one here. Machine-specific plugins (such as the
+pinned dynamic-context-pruning plugin), models, providers, and API keys go
+there, so nothing machine- or employer-specific lands in this public repository.
+OpenCode adds the `plugins` lists from both files together instead of letting
+one replace the other.
 
 Rerun `sh ~/dotfiles/install.sh --links-only` after adding, renaming, or
 removing an entry; links to removed entries are cleaned up, and other files in
@@ -607,6 +612,12 @@ everything else and prints a reminder.
 
 The shared `opencode.jsonc`:
 
+- Loads two plugins on every machine:
+  [Superpowers](https://github.com/obra/superpowers) (process skills such as
+  brainstorming, test-driven development, and systematic debugging) and
+  ponytail (`@dietrichgebert/ponytail`, a smallest-change coding mode;
+  `/ponytail-help` lists its levels and commands). OpenCode downloads them on
+  first start; Superpowers is fetched from Git.
 - Connects the Context7 MCP server for current library documentation (no key
   needed) and defines a disabled Playwright server to enable per project.
 - Denies edits to `.env` files, keys, certificates, and Terraform state.
@@ -614,9 +625,12 @@ The shared `opencode.jsonc`:
   and kubectl apply/delete. Agents narrow this further.
 
 Agents inherit the session's model; set `model` in an agent's frontmatter or
-in the per-machine config to pin one. The configuration uses OpenCode's
-current V1 schema (`agent`, `command`, `permission`); revisit it when upgrading
-to a release that requires the V2 `agents`/`permissions` format.
+in the per-machine config to pin one. The configuration uses OpenCode's V1
+fields (`agent`, `command`, `permission`), which OpenCode 2 still accepts,
+plus the OpenCode 2 `plugins` list, so the plugins need OpenCode 2 or newer on
+both macOS and Ubuntu (`opencode --version`; see Updates below). Revisit the V1
+fields when upgrading to a release that requires the V2 `agents`/`permissions`
+format.
 
 ## Updates
 
