@@ -95,6 +95,31 @@ if vim.fn.executable 'gopls' == 1 then
   vim.lsp.enable 'gopls'
 end
 
+vim.lsp.config('rust_analyzer', {
+  cmd = function(dispatchers, config)
+    -- Run the rustup proxy in the workspace so it sees the project's toolchain.
+    return vim.lsp.rpc.start({ 'rust-analyzer' }, dispatchers, { cwd = config.root_dir })
+  end,
+  filetypes = { 'rust' },
+  root_dir = function(bufnr, on_dir)
+    local crate = vim.fs.root(bufnr, 'Cargo.toml')
+    if not crate then
+      local root = vim.fs.root(bufnr, 'rust-project.json')
+      if root then on_dir(root) end
+      return
+    end
+    vim.system({ 'cargo', 'locate-project', '--workspace', '--message-format', 'plain' },
+      { cwd = crate, text = true }, vim.schedule_wrap(function(result)
+        if not vim.api.nvim_buf_is_valid(bufnr) then return end
+        local manifest = vim.trim(result.stdout or '')
+        on_dir(result.code == 0 and manifest ~= '' and vim.fs.dirname(manifest) or crate)
+      end))
+  end,
+})
+if vim.fn.executable 'rust-analyzer' == 1 and vim.fn.executable 'cargo' == 1 then
+  vim.lsp.enable 'rust_analyzer'
+end
+
 -- BasedPyright supplies Python completion, navigation, type checking, and
 -- diagnostics. Project environments and formatting remain project-specific.
 if vim.fn.executable 'basedpyright-langserver' == 1 then

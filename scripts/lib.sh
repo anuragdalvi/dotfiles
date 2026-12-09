@@ -3,7 +3,7 @@
 
 # Tools installed by Homebrew, Nix, Go, uv, or vendor installers must be
 # visible to setup even before ~/.zshrc has been linked or sourced.
-PATH="$HOME/.local/bin:$HOME/.opencode/bin:$HOME/.nix-profile/bin:$HOME/go/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+PATH="$HOME/.local/bin:$HOME/.opencode/bin:${CARGO_HOME:-$HOME/.cargo}/bin:$HOME/.nix-profile/bin:$HOME/go/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 export PATH
 
 die() {

@@ -91,7 +91,7 @@ require('render-markdown').setup({})
 
 -- Install these once with :DotfilesParsers (also run by the tool bootstrap).
 -- Missing parsers fall back to syntax highlighting without startup downloads.
-local parser_languages = { 'go', 'gomod', 'gowork', 'gosum', 'python', 'hcl', 'terraform', 'lua', 'vim', 'vimdoc', 'markdown', 'markdown_inline' }
+local parser_languages = { 'go', 'gomod', 'gowork', 'gosum', 'python', 'rust', 'hcl', 'terraform', 'lua', 'vim', 'vimdoc', 'markdown', 'markdown_inline' }
 vim.api.nvim_create_user_command('DotfilesParsers', function(opts)
   local treesitter = require('nvim-treesitter')
   local task = treesitter.install(parser_languages)
@@ -105,7 +105,7 @@ vim.api.nvim_create_user_command('DotfilesParsers', function(opts)
 end, { bang = true, desc = 'Install parsers (! waits and verifies installation)' })
 vim.api.nvim_create_autocmd('FileType', {
   group = vim.api.nvim_create_augroup('dotfiles-treesitter', { clear = true }),
-  pattern = { 'go', 'gomod', 'gowork', 'gosum', 'python', 'terraform', 'terraform-vars', 'hcl', 'lua', 'vim', 'help', 'markdown' },
+  pattern = { 'go', 'gomod', 'gowork', 'gosum', 'python', 'rust', 'terraform', 'terraform-vars', 'hcl', 'lua', 'vim', 'help', 'markdown' },
   callback = function(event)
     -- Avoid attaching additional parsers to large or generated buffers.
     if vim.bo[event.buf].buftype ~= '' or vim.api.nvim_buf_line_count(event.buf) > 20000 then return end

@@ -5,6 +5,7 @@ local M = { enabled = true, imports_enabled = true, budget_ms = 2000 }
 conform.setup({
   formatters_by_ft = {
     go = { 'gofmt', lsp_format = 'fallback' },
+    rust = { 'rustfmt', lsp_format = 'fallback' },
     terraform = { 'terraform_fmt', lsp_format = 'fallback' },
     ['terraform-vars'] = { 'terraform_fmt', lsp_format = 'fallback' },
     python = function(bufnr)
@@ -15,6 +16,10 @@ conform.setup({
     end,
   },
   formatters = {
+    rustfmt = {
+      -- Resolve both rustup overrides and rustfmt configuration from the file.
+      cwd = function(_, ctx) return ctx.dirname end,
+    },
     ruff_imports = {
       inherit = 'ruff_fix',
       args = { 'check', '--fix', '--select', 'I,F401', '--force-exclude', '--exit-zero', '--no-cache', '--stdin-filename', '$FILENAME', '-' },
@@ -23,7 +28,7 @@ conform.setup({
   format_on_save = function(bufnr)
     if not M.enabled or vim.b[bufnr].disable_autoformat then return end
     local ft = vim.bo[bufnr].filetype
-    if not vim.tbl_contains({ 'go', 'terraform', 'terraform-vars', 'python' }, ft) then return end
+    if not vim.tbl_contains({ 'go', 'rust', 'terraform', 'terraform-vars', 'python' }, ft) then return end
     local started = vim.uv.hrtime()
     if M.imports_enabled and not vim.b[bufnr].disable_autoimports and imports[ft] then
       imports[ft](bufnr, math.max(100, M.budget_ms - 500))

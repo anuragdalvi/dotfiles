@@ -10,6 +10,7 @@ tool_bin="$HOME/.local/bin"
 
 # Install (and verify) the shared inventory before editor-specific tooling.
 sh "$script_dir/setup-dependencies.sh"
+sh "$script_dir/setup-rust.sh"
 
 # Version-manager Go launchers may expose go without exposing gofmt.
 if ! has gofmt; then

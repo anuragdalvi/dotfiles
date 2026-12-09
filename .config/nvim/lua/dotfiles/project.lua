@@ -18,6 +18,10 @@ function M.root(bufnr)
     local clients = vim.lsp.get_clients({ bufnr = bufnr, name = 'gopls' })
     root = clients[1] and clients[1].config.root_dir
     root = root or vim.fs.root(name, 'go.work') or vim.fs.root(name, 'go.mod')
+  elseif ft == 'rust' or vim.fs.basename(name) == 'Cargo.toml' then
+    local clients = vim.lsp.get_clients({ bufnr = bufnr, name = 'rust_analyzer' })
+    root = clients[1] and clients[1].config.root_dir
+    root = root or vim.fs.root(name, { 'Cargo.toml', 'rust-project.json' })
   elseif ft == 'python' then
     root = vim.fs.root(name, M.python_markers)
   elseif ft == 'terraform' or ft == 'terraform-vars' then

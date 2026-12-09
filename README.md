@@ -31,7 +31,7 @@ The shared inventory is [`scripts/dependencies.tsv`](scripts/dependencies.tsv):
 | --- | --- |
 | Core | Git, Zsh, curl, unzip, Neovim, ripgrep, GitHub CLI, kubectl, Zsh autosuggestions, Herdr, OpenCode |
 | Workspace | Python 3, tmux, fzf, zoxide, sesh, jj, **Worktrunk (`wt`)**, Lazygit, fd, gh-dash (`gh` extension) |
-| Editor | Go/gofmt, gopls, BasedPyright, Ruff, Terraform, terraform-ls, TFLint, Delve, uv, Tree-sitter CLI, C compiler |
+| Editor | Go/gofmt, gopls, Rust (via rustup), BasedPyright, Ruff, Terraform, terraform-ls, TFLint, Delve, uv, Tree-sitter CLI, C compiler |
 
 On macOS, the C compiler comes from Apple's Command Line Tools rather than
 Homebrew. On Linux Nix it is supplied by GCC. Homebrew and Nix resolve package
@@ -320,8 +320,9 @@ to accept it. When nothing is selected, Enter inserts a new line.
 Braces, parentheses, brackets, and quotes close automatically. Typing the
 closing character moves past it; Backspace inside an empty pair removes both.
 
-Saving with `:w` or `Space w` formats Go with `gofmt`, Terraform (including
-`.tfvars`) with `terraform fmt`, and Python with `ruff format`. Formatting
+Saving with `:w` or `Space w` formats Go with `gofmt`, Rust with `rustfmt`,
+Terraform (including `.tfvars`) with `terraform fmt`, and Python with
+`ruff format`. Formatting
 finishes before the file is written. Use `Space F` to format manually and
 `:ConformInfo` to check formatter availability or errors. Import requests and
 formatting share a two-second save budget, reserving time for formatting.
@@ -346,6 +347,14 @@ or `venv` interpreter, and otherwise uses server discovery. Use
 type-checking rules and analysis exclusions in `pyrightconfig.json` or
 `pyproject.toml`. BasedPyright's default checks open files; use CI for full
 project checking.
+
+Rust setup installs a stable toolchain on a fresh machine. On an existing
+rustup installation it adds `rust-analyzer`, `rust-src`, `rustfmt`, and
+Clippy to the default toolchain. Run `sh ~/dotfiles/scripts/setup-rust.sh`
+to set up Rust alone. Open a Rust file in a Cargo workspace for completion,
+navigation, and diagnostics. If a project pins a different toolchain, install
+its editor components from that project's directory with
+`rustup component add rust-analyzer rust-src rustfmt clippy`.
 
 Go prefers `go.work`, then `go.mod`, and discovers its toolchain per project.
 Dependency jumps reuse their originating project server; ambiguous direct

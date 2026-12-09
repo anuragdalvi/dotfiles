@@ -46,6 +46,7 @@ function M.check()
   local tools = found.tools
   -- gofmt ships with Go rather than as its own package.
   table.insert(tools, 'gofmt')
+  vim.list_extend(tools, { 'rustup', 'cargo', 'rust-analyzer', 'rustfmt', 'cargo-clippy' })
   for _, tool in ipairs(tools) do
     if tool == 'fd' then tool = require('dotfiles.tools').fd() or 'fd' end
     if vim.fn.executable(tool) == 1 then

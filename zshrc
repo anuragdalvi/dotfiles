@@ -6,6 +6,7 @@ typeset -U path PATH
 path=(
   "$HOME/.local/bin"
   "$HOME/.opencode/bin"
+  "${CARGO_HOME:-$HOME/.cargo}/bin"
   "$HOME/bin"
   "$HOME/go/bin"
   "$HOME/.nix-profile/bin"
