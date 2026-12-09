@@ -25,13 +25,21 @@ require('vscode').setup({
 })
 vim.cmd.colorscheme 'vscode'
 
--- Use the editor's neutral grays for every mode instead of colored blocks.
 local colors = require('vscode.colors').get_colors()
+local mode_backgrounds = {
+  normal = colors.vscGreen,
+  insert = '#7394B5',
+  visual = '#A18BB6',
+  replace = '#C47B7D',
+  command = '#AD955F',
+  terminal = '#659E97',
+  inactive = '#41474D',
+}
 local statusline_theme = {}
-for _, mode in ipairs({ 'normal', 'insert', 'visual', 'replace', 'command', 'terminal', 'inactive' }) do
+for mode, background in pairs(mode_backgrounds) do
   statusline_theme[mode] = {
-    a = { fg = colors.vscFront, bg = colors.vscLeftMid, gui = 'bold' },
-    b = { fg = colors.vscFront, bg = colors.vscTabOutside },
+    a = { fg = mode == 'inactive' and colors.vscFront or colors.vscBack, bg = background, gui = 'bold' },
+    b = { fg = colors.vscFront, bg = colors.vscLeftMid },
     c = { fg = colors.vscPopupFront, bg = colors.vscBack },
   }
 end
@@ -40,14 +48,16 @@ require('lualine').setup({
   options = {
     theme = statusline_theme,
     globalstatus = true,
+    section_separators = '',
+    component_separators = { left = '|', right = '|' },
   },
   sections = {
     lualine_a = { 'mode' },
-    lualine_b = { 'branch', 'diff', 'diagnostics' },
-    lualine_c = { { 'filename', path = 1 } },
-    lualine_x = { 'encoding', 'filetype' },
+    lualine_b = { { 'filename', path = 1 } },
+    lualine_c = {},
+    lualine_x = { 'encoding', { 'filetype', icons_enabled = false } },
     lualine_y = { 'progress' },
-    lualine_z = { 'location' },
+    lualine_z = {},
   },
   extensions = { 'nvim-tree' },
 })
