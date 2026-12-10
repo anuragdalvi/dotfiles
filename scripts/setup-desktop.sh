@@ -1,5 +1,5 @@
 #!/bin/sh
-# Optional terminal emulator and Nerd Font for desktop hosts; skip on SSH-only hosts.
+# Optional terminal emulator and fonts for desktop hosts; skip on SSH-only hosts.
 set -eu
 
 script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
@@ -12,10 +12,12 @@ setup_macos() {
   fi
   brew list --cask font-jetbrains-mono-nerd-font >/dev/null 2>&1 ||
     brew install --cask font-jetbrains-mono-nerd-font
+  brew list --cask font-noto-sans-mono >/dev/null 2>&1 ||
+    brew install --cask font-noto-sans-mono
 }
 
 setup_linux() {
-  has nix || die 'Linux desktop packages require Nix; otherwise install WezTerm and JetBrainsMono Nerd Font manually.'
+  has nix || die 'Linux desktop packages require Nix; otherwise install WezTerm, Noto Sans Mono, and JetBrainsMono Nerd Font manually.'
   set --
   has wl-copy || set -- "$@" nixpkgs#wl-clipboard
   has xclip || set -- "$@" nixpkgs#xclip
@@ -23,6 +25,9 @@ setup_linux() {
   has wezterm || set -- "$@" nixpkgs#wezterm
   [ -d "$HOME/.nix-profile/share/fonts/truetype/NerdFonts/JetBrainsMono" ] ||
     set -- "$@" nixpkgs#nerd-fonts.jetbrains-mono
+  if ! has fc-list || ! fc-list 'Noto Sans Mono' family | grep -qx 'Noto Sans Mono'; then
+    set -- "$@" nixpkgs#noto-fonts
+  fi
   [ "$#" -eq 0 ] || nix_profile_install "$@"
 
   # Expose profile fonts to Fontconfig on non-NixOS desktops.

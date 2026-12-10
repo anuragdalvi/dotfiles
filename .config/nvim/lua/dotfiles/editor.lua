@@ -17,18 +17,13 @@ vim.api.nvim_create_autocmd('FileType', {
   end,
 })
 
-require('vscode').setup({
-  style = 'dark',
-  transparent = false,
-  italic_comments = true,
-  terminal_colors = true,
-})
-vim.cmd.colorscheme 'vscode'
+vim.opt.termguicolors = true
+vim.opt.background = 'dark'
+vim.cmd.colorscheme 'base16-gruvbox-dark-hard'
+vim.api.nvim_set_hl(0, 'Comment', { fg = '#FE8019' })
 
-local colors = require('vscode.colors').get_colors()
 local mode_backgrounds = {
-  normal = colors.vscGreen,
-  insert = '#7394B5',
+  normal = '#6A9955',
   visual = '#A18BB6',
   replace = '#C47B7D',
   command = '#AD955F',
@@ -38,11 +33,16 @@ local mode_backgrounds = {
 local statusline_theme = {}
 for mode, background in pairs(mode_backgrounds) do
   statusline_theme[mode] = {
-    a = { fg = mode == 'inactive' and colors.vscFront or colors.vscBack, bg = background, gui = 'bold' },
-    b = { fg = colors.vscFront, bg = colors.vscLeftMid },
-    c = { fg = colors.vscPopupFront, bg = colors.vscBack },
+    a = { fg = mode == 'inactive' and '#D4D4D4' or '#1F1F1F', bg = background, gui = 'bold' },
+    b = { fg = '#D4D4D4', bg = '#373737' },
+    c = { fg = '#BBBBBB', bg = '#1F1F1F' },
   }
 end
+statusline_theme.insert = {
+  a = { fg = '#005F5F', bg = '#FFFFFF', gui = 'bold' },
+  b = { fg = '#FFFFFF', bg = '#0087AF' },
+  c = { fg = '#87DFFF', bg = '#005F87' },
+}
 
 require('lualine').setup({
   options = {

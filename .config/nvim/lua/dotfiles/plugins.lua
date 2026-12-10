@@ -4,7 +4,7 @@ local specs = {
   -- Navigation, search, and UI
   { 'stevearc/oil.nvim', version = 'v2.16.0' },
   { 'ibhagwan/fzf-lua', version = '05e44d38de0a79c11fba5f7bf8138791b1dbdd1e' },
-  'Mofiqul/vscode.nvim',
+  'tinted-theming/tinted-vim',
   'lukas-reineke/indent-blankline.nvim',
   'zyudneko/indent-rainbowline.nvim',
   'stevearc/aerial.nvim',
