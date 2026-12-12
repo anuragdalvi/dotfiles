@@ -125,13 +125,22 @@ elif [ "$missing" -gt 0 ]; then
       export NIXPKGS_ALLOW_UNFREE
       nix_profile_install --impure "$@"
     fi
+    skip_extensions=false
     if [ -n "$extensions" ]; then
       has gh || die 'GitHub CLI extensions need gh; run setup without --group to install it.'
-      for extension in $extensions; do gh extension install "$extension"; done
+      # gh refuses to install extensions, even public ones, until logged in.
+      if gh auth status >/dev/null 2>&1; then
+        for extension in $extensions; do gh extension install "$extension"; done
+      else
+        skip_extensions=true
+        printf 'Skipping gh extensions (%s): run "gh auth login", then rerun setup.\n' "${extensions# }" >&2
+      fi
     fi
     # Fail clearly if a package did not expose the expected executable.
     while read -r _ executable formula _; do
-      [ -z "$executable" ] || has_tool "$executable" "$formula" ||
+      [ -n "$executable" ] || continue
+      case $formula in gh:*) [ "$skip_extensions" = false ] || continue ;; esac
+      has_tool "$executable" "$formula" ||
         die "Installation did not expose $executable."
     done <<EOF
 $(selected_dependencies)

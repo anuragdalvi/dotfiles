@@ -16,6 +16,12 @@ has() {
 }
 
 # Install into the user's Nix profile without requiring flakes in nix.conf.
+# Nix 2.30 renamed "profile install" to "profile add"; older releases lack it.
 nix_profile_install() {
-  nix --extra-experimental-features 'nix-command flakes' profile install "$@"
+  nix_cmd="nix --extra-experimental-features nix-command --extra-experimental-features flakes profile"
+  if $nix_cmd add --help >/dev/null 2>&1; then
+    $nix_cmd add "$@"
+  else
+    $nix_cmd install "$@"
+  fi
 }
