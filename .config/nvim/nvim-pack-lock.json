@@ -159,6 +159,11 @@
       "rev": "74b06c6c75e4eeb3108ec01852001636d85a932b",
       "src": "https://github.com/nvim-lua/plenary.nvim"
     },
+    "pomo.nvim": {
+      "rev": "7e06e5221d8d1e596a0ab29dd4d7fcee5f3cd05a",
+      "src": "https://github.com/epwalsh/pomo.nvim",
+      "version": "'v0.7.0'"
+    },
     "render-markdown.nvim": {
       "rev": "f94914e0486466aac53570de084a475e288ec46d",
       "src": "https://github.com/MeanderingProgrammer/render-markdown.nvim"

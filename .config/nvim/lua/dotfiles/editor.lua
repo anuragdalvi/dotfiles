@@ -55,7 +55,14 @@ require('lualine').setup({
     lualine_a = { 'mode' },
     lualine_b = { { 'filename', path = 1 } },
     lualine_c = {},
-    lualine_x = { 'encoding', { 'filetype', icons_enabled = false } },
+    lualine_x = {
+      function()
+        local timer = require('pomo').get_first_to_finish()
+        return timer and ('⏱ ' .. tostring(timer):gsub('%%', '%%%%')) or ''
+      end,
+      'encoding',
+      { 'filetype', icons_enabled = false },
+    },
     lualine_y = { 'progress' },
     lualine_z = {},
   },

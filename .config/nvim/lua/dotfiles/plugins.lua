@@ -54,6 +54,7 @@ local specs = {
   'leoluz/nvim-dap-go',
   'mfussenegger/nvim-dap-python',
   'folke/persistence.nvim',
+  { 'epwalsh/pomo.nvim', version = 'v0.7.0' },
 
   -- AI agents
   'folke/sidekick.nvim',

@@ -87,4 +87,16 @@ map('qx', function() require('persistence').stop() end, 'Stop session saving')
 map('gd', '<cmd>DiffviewOpen<CR>', 'Working tree diff')
 map('gh', '<cmd>DiffviewFileHistory %<CR>', 'File history')
 map('gs', function() require('dotfiles.lazygit').open() end, 'Lazygit')
+
+require('pomo').setup({
+  notifiers = { { name = 'Default', opts = { sticky = false } } },
+  sessions = {
+    pomodoro = {
+      { name = 'Focus', duration = '25m' },
+      { name = 'Break', duration = '5m' },
+    },
+  },
+})
+map('P', '<cmd>TimerSession pomodoro<CR>', 'Start Pomodoro')
+
 return M
