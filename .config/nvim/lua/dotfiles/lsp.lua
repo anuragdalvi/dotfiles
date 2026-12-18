@@ -1,4 +1,3 @@
-local fzf = require 'fzf-lua'
 local project = require 'dotfiles.project'
 -- [[ Language support ]]
 -- Keep gd useful before LspAttach, instead of silently using Neovim's
@@ -169,10 +168,10 @@ vim.api.nvim_create_autocmd('LspAttach', {
       end
     end
 
-    map('grr', fzf.lsp_references, 'List references', 'textDocument/references')
+    map('grr', function() require('snacks').picker.lsp_references() end, 'List references', 'textDocument/references')
     map('K', vim.lsp.buf.hover, 'Hover documentation', 'textDocument/hover')
-    map('<Space>o', fzf.lsp_document_symbols, 'Document symbols', 'textDocument/documentSymbol')
-    map('<Space>S', fzf.lsp_live_workspace_symbols, 'Workspace symbols', 'workspace/symbol')
+    map('<Space>o', function() require('snacks').picker.lsp_symbols() end, 'Document symbols', 'textDocument/documentSymbol')
+    map('<Space>S', function() require('snacks').picker.lsp_workspace_symbols() end, 'Workspace symbols', 'workspace/symbol')
     map('<Space>r', vim.lsp.buf.rename, 'Rename symbol', 'textDocument/rename')
     map('<Space>a', vim.lsp.buf.code_action, 'Code actions', 'textDocument/codeAction')
 

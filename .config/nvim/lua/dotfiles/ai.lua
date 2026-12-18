@@ -45,12 +45,12 @@ require('sidekick').setup({
   -- Sidekick runs agent CLIs only; completion stays with Blink/LSP.
   nes = { enabled = false },
   cli = {
-    picker = 'fzf-lua',
+    picker = 'snacks',
     mux = { enabled = true, backend = 'tmux', create = 'terminal' },
     tools = tools,
     win = {
       layout = 'right',
-      split = { width = 80 },
+      split = { width = 60 },
       keys = {
         -- Neovim's terminal only encodes Shift+Enter for kitty-protocol apps,
         -- but its child here is Sidekick's tmux client, so the agent got a
@@ -176,44 +176,45 @@ vim.keymap.set('n', '<Space>Aw', function()
   local root = require('dotfiles.project').root()
   local listed = vim.system({ 'wt', '-C', root, 'list', '--format=json' }, { text = true }):wait()
   if listed.code ~= 0 then return vim.notify(listed.stderr, vim.log.levels.ERROR) end
-  local paths, entries = {}, {}
+  local items = {}
   for _, item in ipairs(vim.json.decode(listed.stdout).items) do
     if item.branch and item.worktree and not item.worktree.main then
-      paths[item.branch] = item.worktree.path
-      entries[#entries + 1] = table.concat({ item.branch, (item.display or {}).symbols or '', item.worktree.path }, '\t')
+      local symbols = (item.display or {}).symbols or ''
+      items[#items + 1] = { text = table.concat({ item.branch, symbols, item.worktree.path }, '  '), branch = item.branch, path = item.worktree.path }
     end
   end
-  if #entries == 0 then return vim.notify('No task worktrees; create one with Space A n') end
-  local function pick(selected)
-    local branch = selected and selected[1] and selected[1]:match('^[^\t]+')
-    return branch, branch and paths[branch]
-  end
-  require('fzf-lua').fzf_exec(entries, {
-    prompt = 'Worktree> ',
-    fzf_opts = { ['--no-multi'] = true, ['--delimiter'] = '\t', ['--header'] = 'enter: open  ctrl-g: merge  ctrl-x: remove' },
+  if #items == 0 then return vim.notify('No task worktrees; create one with Space A n') end
+  require('snacks').picker.pick({
+    source = 'worktrees',
+    title = 'Worktree  enter: open  ctrl-g: merge  ctrl-x: remove',
+    items = items,
+    format = 'text',
+    confirm = function(picker, item)
+      picker:close()
+      M.workspace(item.branch)
+    end,
     actions = {
-      ['default'] = function(selected)
-        local branch = pick(selected)
-        if branch then M.workspace(branch) end
+      merge = function(picker, item)
+        picker:close()
+        vim.cmd('tabnew | terminal wt -C ' .. vim.fn.shellescape(item.path) .. ' merge')
       end,
-      ['ctrl-g'] = function(selected)
-        local _, path = pick(selected)
-        if path then vim.cmd('tabnew | terminal wt -C ' .. vim.fn.shellescape(path) .. ' merge') end
-      end,
-      ['ctrl-x'] = function(selected)
-        local branch, path = pick(selected)
-        if not branch then return end
-        if vim.fs.normalize(path) == vim.fs.normalize(root) then
+      remove = function(picker, item)
+        picker:close()
+        if vim.fs.normalize(item.path) == vim.fs.normalize(root) then
           return vim.notify('Leave this worktree before removing it', vim.log.levels.WARN)
         end
-        if vim.fn.confirm('Remove worktree ' .. branch .. '?', '&Yes\n&No', 2) ~= 1 then return end
-        kill_workspace(path)
-        vim.system({ 'wt', '-C', root, 'remove', '--foreground', branch }, { text = true }, vim.schedule_wrap(function(result)
+        if vim.fn.confirm('Remove worktree ' .. item.branch .. '?', '&Yes\n&No', 2) ~= 1 then return end
+        kill_workspace(item.path)
+        vim.system({ 'wt', '-C', root, 'remove', '--foreground', item.branch }, { text = true }, vim.schedule_wrap(function(result)
           if result.code ~= 0 then return vim.notify(result.stderr, vim.log.levels.ERROR) end
-          vim.notify('Removed worktree ' .. branch)
+          vim.notify('Removed worktree ' .. item.branch)
         end))
       end,
     },
+    win = { input = { keys = {
+      ['<c-g>'] = { 'merge', mode = { 'n', 'i' } },
+      ['<c-x>'] = { 'remove', mode = { 'n', 'i' } },
+    } } },
   })
 end, { desc = 'Pick agent worktree' })
 return M

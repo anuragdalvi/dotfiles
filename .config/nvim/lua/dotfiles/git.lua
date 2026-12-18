@@ -3,46 +3,8 @@ require('jj').setup({
   picker = { snacks = false }, -- Use vim.ui.select without adding Snacks.
   diff = { backend = 'native' },
 })
-require('diffbandit').setup({})
--- DiffBandit defaults to the buffer name, but Oil names are virtual URIs.
--- Adapt its public Git entry point so both commands and mappings use real paths.
 local diffbandit = require('diffbandit')
-local open_git = diffbandit.git
-diffbandit.git = function(opts)
-  opts = vim.tbl_extend('force', {}, opts or {})
-  if vim.bo.filetype == 'oil' then
-    local oil = require('oil')
-    local directory = oil.get_current_dir()
-    if not directory then return nil, 'DiffBandit requires a local Oil directory' end
-    opts.root = opts.root or directory
-    if opts.scope == 'current' then
-      local path = opts.path or (opts.pathspecs and opts.pathspecs[1])
-      if not path then
-        local entry = oil.get_cursor_entry()
-        path = entry and entry.name
-      end
-      if not path then return nil, 'Select a file in Oil to view its diff' end
-      if not vim.startswith(path, '/') then path = vim.fs.joinpath(directory, path) end
-      local stat = vim.uv.fs_stat(path)
-      if not stat or stat.type ~= 'file' then return nil, 'Select a local file in Oil to view its diff' end
-      opts.path = path
-    end
-  end
-  return open_git(opts)
-end
--- Compare, commit, log and branch commands resolve their repository through
--- diffbandit.git.root, which otherwise tries to cd into the oil:// buffer name.
-local diffbandit_git = require('diffbandit.git')
-local find_root = diffbandit_git.root
-diffbandit_git.root = function(opts)
-  opts = opts or {}
-  if not opts.root and not opts.path and vim.bo.filetype == 'oil' then
-    local directory = require('oil').get_current_dir()
-    if not directory then return nil, 'DiffBandit requires a local Oil directory' end
-    opts = vim.tbl_extend('force', {}, opts, { root = directory })
-  end
-  return find_root(opts)
-end
+diffbandit.setup({})
 
 -- Review everything this branch changed since it left the default branch.
 vim.keymap.set('n', '<Space>gc', function()
@@ -62,7 +24,7 @@ vim.keymap.set('n', '<Space>Je', '<cmd>J describe<CR>', { desc = 'Jujutsu descri
 -- Octo needs setup to register its commands; defer it until first use.
 local function load_octo()
   if vim.g.dotfiles_octo_loaded then return end
-  require('octo').setup({ picker = 'fzf-lua' })
+  require('octo').setup({ picker = 'snacks' })
   vim.g.dotfiles_octo_loaded = true
 end
 vim.api.nvim_create_user_command('Octo', function(opts)
@@ -89,9 +51,22 @@ require('gitsigns').setup({})
 -- GitHub permalinks for the current line or visual selection, like GitLens'
 -- "Copy Remote URL" / "Open on Remote". Links use the commit SHA, so they keep
 -- pointing at the same code after the branch moves.
-require('gitlinker').setup({ message = false })
-vim.keymap.set({ 'n', 'x' }, '<Space>gy', '<cmd>GitLink<CR>', { desc = 'Copy GitHub permalink' })
-vim.keymap.set({ 'n', 'x' }, '<Space>go', '<cmd>GitLink!<CR>', { desc = 'Open line on GitHub' })
+local function permalink(open)
+  return function()
+    local opts = { what = 'permalink', open = open }
+    if vim.fn.mode():match('^[vV\22]') then
+      local first, last = vim.fn.line('v'), vim.fn.line('.')
+      opts.line_start, opts.line_end = math.min(first, last), math.max(first, last)
+      vim.cmd('normal! \27')
+    end
+    require('snacks').gitbrowse(opts)
+  end
+end
+vim.keymap.set({ 'n', 'x' }, '<Space>gy', permalink(function(url)
+  vim.fn.setreg('+', url)
+  vim.notify('Copied: ' .. url)
+end), { desc = 'Copy GitHub permalink' })
+vim.keymap.set({ 'n', 'x' }, '<Space>go', permalink(nil), { desc = 'Open line on GitHub' })
 
 -- Hunk navigation and per-hunk accept/reject, for reviewing agent changes.
 -- <Space>hs stages (accept) and <Space>hr resets (discard) the hunk under the

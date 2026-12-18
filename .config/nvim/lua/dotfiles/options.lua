@@ -4,7 +4,7 @@
 vim.g.mapleader = ' '
 vim.g.maplocalleader = ' '
 
--- Use nvim-tree as the file explorer instead of netrw.
+-- Snacks.explorer replaces netrw (see snacks.lua).
 vim.g.loaded_netrw = 1
 vim.g.loaded_netrwPlugin = 1
 

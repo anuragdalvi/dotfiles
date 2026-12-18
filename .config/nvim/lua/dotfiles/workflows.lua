@@ -86,7 +86,7 @@ map('ql', function() require('persistence').load({ last = true }) end, 'Restore 
 map('qx', function() require('persistence').stop() end, 'Stop session saving')
 map('gd', '<cmd>DiffviewOpen<CR>', 'Working tree diff')
 map('gh', '<cmd>DiffviewFileHistory %<CR>', 'File history')
-map('gs', function() require('dotfiles.lazygit').open() end, 'Lazygit')
+map('gs', function() require('snacks').lazygit({ cwd = project.root() }) end, 'Lazygit')
 
 require('pomo').setup({
   notifiers = { { name = 'Default', opts = { sticky = false } } },

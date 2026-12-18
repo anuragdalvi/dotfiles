@@ -4,10 +4,6 @@ M.python_markers = { { 'pyrightconfig.json', 'pyproject.toml', 'setup.py', 'setu
 function M.root(bufnr)
   bufnr = bufnr or vim.api.nvim_get_current_buf()
   if bufnr == 0 then bufnr = vim.api.nvim_get_current_buf() end
-  if vim.bo[bufnr].filetype == 'oil' then
-    local directory = require('oil').get_current_dir(bufnr)
-    if directory then return vim.fs.root(directory, '.git') or directory end
-  end
   if vim.b[bufnr].dotfiles_root then return vim.b[bufnr].dotfiles_root end
   local name = vim.api.nvim_buf_get_name(bufnr)
   if name == '' or vim.bo[bufnr].buftype ~= '' then return vim.t.dotfiles_root or vim.fn.getcwd() end
@@ -53,7 +49,6 @@ function M.python(root)
   return vim.fn.exepath('python3')
 end
 
-local terminals = {}
 function M.delve(root)
   root = type(root) == 'string' and root or M.root()
   local version = vim.system({ 'go', 'env', 'GOVERSION' }, { cwd = root, text = true }):wait(2000)
@@ -61,31 +56,6 @@ function M.delve(root)
   local compatible = vim.fn.stdpath('data') .. '/delve-go124/bin/dlv'
   if minor and minor >= 21 and minor <= 24 and vim.fn.executable(compatible) == 1 then return compatible end
   return vim.fn.exepath('dlv')
-end
-
-function M.terminal()
-  local root = M.root()
-  local buf = terminals[root]
-  if buf and vim.api.nvim_buf_is_valid(buf) then
-    local win = vim.fn.bufwinid(buf)
-    if win ~= -1 then
-      if #vim.api.nvim_tabpage_list_wins(0) > 1 then vim.api.nvim_win_hide(win) else vim.cmd.enew() end
-      return
-    end
-    local job = vim.b[buf].terminal_job_id
-    if not job or vim.fn.jobwait({ job }, 0)[1] ~= -1 then buf = nil end
-  end
-  if not buf or not vim.api.nvim_buf_is_valid(buf) then
-    buf = vim.api.nvim_create_buf(false, true)
-    terminals[root] = buf
-  end
-  vim.cmd('botright 12split')
-  vim.api.nvim_win_set_buf(0, buf)
-  vim.b[buf].dotfiles_root = root
-  if vim.bo[buf].buftype ~= 'terminal' then
-    vim.fn.jobstart(vim.o.shell, { term = true, cwd = root })
-  end
-  vim.cmd.startinsert()
 end
 
 vim.api.nvim_create_autocmd({ 'BufEnter', 'FileType' }, {
@@ -97,5 +67,4 @@ vim.api.nvim_create_autocmd({ 'BufEnter', 'FileType' }, {
   end,
 })
 vim.api.nvim_create_user_command('ProjectRoot', function() print(M.root()) end, {})
-vim.api.nvim_create_user_command('ProjectTerminal', M.terminal, {})
 return M

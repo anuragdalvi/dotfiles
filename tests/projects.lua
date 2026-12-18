@@ -4,8 +4,8 @@ local root = vim.fn.tempname()
 vim.fn.mkdir(root, 'p')
 root = vim.uv.fs_realpath(root)
 local previous_cwd = vim.fn.getcwd()
-local fzf = require('fzf-lua')
-local original_exec, original_grep = fzf.fzf_exec, fzf.live_grep
+local picker = require('snacks').picker
+local original_grep, original_pick = picker.grep, picker.pick
 local function file(path, lines)
   local name = root .. '/' .. path
   vim.fn.mkdir(vim.fs.dirname(name), 'p')
@@ -39,22 +39,21 @@ local ok, err = xpcall(function()
     file(folder .. '/file.txt')
   end
   vim.cmd.cd(vim.fs.dirname(root)) -- Search must not depend on launch cwd.
-  local command, options, selected
-  fzf.fzf_exec = function(cmd, opts) command, options = cmd, opts end
-  fzf.live_grep = function(opts) selected = opts.cwd end
+  local options, selected
+  picker.grep = function(opts) selected = opts.cwd end
+  picker.pick = function(opts) options = opts end
   vim.fn.maparg(' sg', 'n', false, true).callback()
   assert(selected == root, 'Project search used launch cwd')
   vim.fn.maparg(' sd', 'n', false, true).callback()
   assert(options.cwd == root)
-  local listing = vim.system({ 'sh', '-c', command }, { cwd = options.cwd, text = true }):wait()
+  local listing = vim.system({ options.cmd, unpack(options.args) }, { cwd = options.cwd, text = true }):wait()
   assert(listing.code == 0, listing.stderr)
   for _, excluded in ipairs({ '.venv', 'node_modules', '.terraform', 'ignored/' }) do
     assert(not listing.stdout:find(excluded, 1, true), 'Picker included ' .. excluded)
   end
   assert(listing.stdout:find('folder with spaces/nested/', 1, true))
-  options.actions.default({ 'folder with spaces/nested/' })
+  options.confirm({ close = function() end }, { text = 'folder with spaces/nested/' })
   assert(selected == root .. '/folder with spaces/nested', 'Selected folder path was not preserved')
-  options.actions.default({}) -- cancellation is harmless
 
   local path = file('format.py', { 'value={"a":1}' })
   open(path, 'python')
@@ -78,22 +77,22 @@ local ok, err = xpcall(function()
 
   local shell = vim.o.shell
   vim.o.shell = '/bin/sh'
-  project.terminal()
+  local toggle = vim.fn.maparg(' T', 'n', false, true).callback
+  toggle()
   vim.cmd.stopinsert()
   local terminal = vim.api.nvim_get_current_buf()
   local job = vim.b[terminal].terminal_job_id
-  assert(vim.b[terminal].dotfiles_root == root)
   vim.api.nvim_chan_send(job, 'pwd\n')
   assert(vim.wait(5000, function()
     -- The long temporary path may soft-wrap across terminal rows.
     return table.concat(vim.api.nvim_buf_get_lines(terminal, 0, -1, false), ''):find(root, 1, true)
   end, 25), 'Project terminal used the wrong working directory')
-  project.terminal() -- hide
+  toggle() -- hide
   assert(vim.fn.bufwinid(terminal) == -1 and vim.fn.jobwait({ job }, 0)[1] == -1)
-  project.terminal() -- reopen the same running shell
+  toggle() -- reopen the same running shell
   vim.cmd.stopinsert()
   assert(vim.api.nvim_get_current_buf() == terminal and vim.b.terminal_job_id == job)
-  project.terminal()
+  toggle()
   vim.api.nvim_chan_send(job, 'exit\n')
   vim.fn.jobwait({ job }, 1000)
   vim.o.shell = shell
@@ -113,7 +112,7 @@ local ok, err = xpcall(function()
   config.dir = sessions
   print('Project roots, search, format controls/timing, persistent terminal, and session restore passed')
 end, debug.traceback)
-fzf.fzf_exec, fzf.live_grep = original_exec, original_grep
+picker.grep, picker.pick = original_grep, original_pick
 require('persistence').stop()
 vim.cmd.cd(previous_cwd)
 vim.fn.delete(root, 'rf')

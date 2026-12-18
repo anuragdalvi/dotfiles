@@ -66,41 +66,13 @@ require('lualine').setup({
     lualine_y = { 'progress' },
     lualine_z = {},
   },
-  extensions = { 'nvim-tree' },
 })
-
-require('ibl').setup(require('indent-rainbowline').make_opts({}))
 
 require('aerial').setup({
   backends = { 'treesitter', 'lsp', 'markdown' },
   nerd_font = true,
   layout = {
     default_direction = 'right',
-  },
-})
-
-require('nvim-tree').setup({
-  disable_netrw = true,
-  hijack_cursor = true,
-  update_focused_file = {
-    enable = true,
-    update_root = true,
-  },
-  view = {
-    side = 'left',
-    width = 32,
-  },
-  renderer = {
-    highlight_git = true,
-    highlight_opened_files = 'name',
-    icons = {
-      show = {
-        file = true,
-        folder = true,
-        folder_arrow = true,
-        git = true,
-      },
-    },
   },
 })
 

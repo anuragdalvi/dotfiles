@@ -2,13 +2,9 @@
 -- Entries are GitHub "owner/repo" names, or tables when a version is pinned.
 local specs = {
   -- Navigation, search, and UI
-  { 'stevearc/oil.nvim', version = 'v2.16.0' },
-  { 'ibhagwan/fzf-lua', version = '05e44d38de0a79c11fba5f7bf8138791b1dbdd1e' },
+  'folke/snacks.nvim',
   'tinted-theming/tinted-vim',
-  'lukas-reineke/indent-blankline.nvim',
-  'zyudneko/indent-rainbowline.nvim',
   'stevearc/aerial.nvim',
-  'nvim-tree/nvim-tree.lua',
   'nvim-tree/nvim-web-devicons',
   'nvim-lualine/lualine.nvim',
   'nvim-treesitter/nvim-treesitter',
@@ -27,7 +23,6 @@ local specs = {
   'sindrets/diffview.nvim',
   'NicolasGB/jj.nvim',
   'CoreyKaylor/diffbandit.nvim',
-  'linrongbin16/gitlinker.nvim',
 
   -- Editing, formatting, and completion
   'stevearc/conform.nvim',

@@ -84,14 +84,11 @@ Run `source ~/.zshrc` once to pick up the alias in an existing shell.
 The shared configuration is `.config/lazygit/config.yml`. The installer links
 the XDG path on both systems and macOS's native Application Support path.
 In Lazygit, `e` opens the selected file in Neovim; quit that editor with `:q`
-to return to Lazygit. When Lazygit runs inside Neovim (`Space g s`), `e` instead
-hides the float and opens the file in the surrounding editor; `Space g s`
-brings the same Lazygit back. Use `?` for Lazygit's key help and `q` to quit.
+to return to Lazygit. Use `?` for Lazygit's key help and `q` to quit.
 
-Inside Neovim, `Space g s` opens Lazygit at the current repository root in a
-floating terminal. Its normal `q` quits Lazygit and closes the float. To hide
-it while keeping it running, press `Ctrl-\ Ctrl-n`, then `q`; `Space g s`
-reopens the same process. Neogit is still available through `:Neogit`.
+Inside Neovim, `Space g s` opens Lazygit at the project root in a floating
+terminal (Snacks.lazygit). Quitting Lazygit closes the float. Neogit is still
+available through `:Neogit`.
 
 ### Pull request dashboard
 
@@ -164,7 +161,7 @@ Frequent Neovim keys:
 | `Space s d` | Choose a folder, then search its contents |
 | `Space s q` | Quickfix picker |
 | `Space s r` | Search and replace in the detected project (grug-far) |
-| `Space e / n` | Oil directory editor / project tree |
+| `Space e / n` | Snacks file explorer at the project root |
 | `Space D` | Toggle database browser (Dadbod UI) |
 | `s / S` | Flash text jump / Tree-sitter code selection |
 | `gsa / gsd / gsr` | Add / delete / replace surrounds (mini.surround) |
@@ -185,7 +182,7 @@ Frequent Neovim keys:
 | `Space o / S / O` | Document symbols / workspace symbols / outline |
 | `[d / ]d / Space d` | Previous diagnostic / next diagnostic / diagnostic details |
 | `Space jo / ji` | Oldest earlier / newest forward jump |
-| `Space y p / y P / y n` | Copy relative path / absolute path / filename (also in Oil) |
+| `Space y p / y P / y n` | Copy relative path / absolute path / filename |
 | `Space y h` | Choose and paste from yank history |
 | `Space A a` / `Ctrl-.` | Toggle the current agent in Sidekick (Ctrl-. also works in terminal mode) |
 | `Space A s` / `:Agent [name]` | Switch agent CLI (opencode by default; add more in machine-local `~/.config/nvim/agents.lua`) |
@@ -194,7 +191,7 @@ Frequent Neovim keys:
 | Visual `Space A v` | Add selected text to the agent's prompt |
 | `[y / ]y` | After pasting, replace that paste with an older / newer yank |
 | `Space p r / p c` | Show project root / set tab directory to root |
-| `F7` / `Space T` | Toggle a persistent 12-line project terminal (F7 also works in terminal mode) |
+| `F7` / `Space T` | Toggle a project terminal at the project root (F7 also works in terminal mode) |
 | `Ctrl-\ Ctrl-n` | Leave terminal input mode; shell editing keys remain available |
 | `Space u c` | Toggle completion for all buffers in this Neovim session |
 | `Space u h` | Toggle LSP inlay hints |
@@ -223,8 +220,8 @@ picker is `Space s q`; a complete action no longer overlaps those prefixes.
 Blink provides completion across language servers, paths, buffer words,
 friendly-snippets, and Dadbod, with no automatic suggestion selection.
 
-Path-copy shortcuts use the current file, or the entry under the cursor in
-Oil, and copy to the system clipboard. Relative paths are relative to `:pwd`.
+Path-copy shortcuts use the current file and copy to the system clipboard.
+Relative paths are relative to `:pwd`.
 
 In search pickers, Up and Down move through results and wrap between the
 first and last result, including the folder picker opened by `Space s d`.
@@ -243,8 +240,8 @@ portable alternatives.
 
 Resize a Neovim split with `Ctrl-w <` / `Ctrl-w >` (width) and `Ctrl-w +` /
 `Ctrl-w -` (height); put a count first for larger changes, such as `5 Ctrl-w >`.
-`Ctrl-w =` makes the splits equal. These work for project terminal and Diffview
-splits too, after leaving terminal input mode if necessary.
+`Ctrl-w =` makes the splits equal. These work for Diffview splits too, after
+leaving terminal input mode if necessary.
 
 For Flash navigation, press `s` in Normal mode, type a few characters from
 the target text, then press its displayed label to jump there. Press `S`
@@ -501,8 +498,6 @@ repositories. The plugin uses Neovim's native diff backend.
 
 [DiffBandit](https://github.com/CoreyKaylor/diffbandit.nvim) opens with
 `Space g b`; `Space g B` limits it to the current file.
-`Space g b` also works from Oil using the directory being browsed; `Space g B`
-uses the file selected in Oil. Remote Oil directories are not supported.
 Within the diff, use
 `]f`/`[f` for files, `]c`/`[c` for hunks, and `q` to close. To review one
 commit, run `:DiffBanditGitCommit HEAD`; for branches, use

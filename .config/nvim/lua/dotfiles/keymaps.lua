@@ -1,4 +1,4 @@
-local fzf = require 'fzf-lua'
+local snacks = require 'snacks'
 local project = require 'dotfiles.project'
 -- [[ Basic Keymaps ]]
 
@@ -7,15 +7,9 @@ vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR>')
 
 local function copy_file_path(kind)
   local path
-  if vim.bo.filetype == 'oil' then
-    local oil = require('oil')
-    local directory, entry = oil.get_current_dir(), oil.get_cursor_entry()
-    if directory and entry then path = vim.fs.joinpath(directory, entry.name) end
-  elseif vim.bo.buftype == '' then
-    path = vim.api.nvim_buf_get_name(0)
-  end
+  if vim.bo.buftype == '' then path = vim.api.nvim_buf_get_name(0) end
   if not path or path == '' then
-    vim.notify('Select a local file in Oil or open a named file first.', vim.log.levels.WARN)
+    vim.notify('Open a named file first.', vim.log.levels.WARN)
     return
   end
   if kind == 'relative' then path = vim.fn.fnamemodify(path, ':.') end
@@ -65,20 +59,20 @@ vim.keymap.set('n', '<M-j>', splits.resize_down, { desc = 'Resize split down' })
 vim.keymap.set('n', '<M-k>', splits.resize_up, { desc = 'Resize split up' })
 vim.keymap.set('n', '<M-l>', splits.resize_right, { desc = 'Resize split right' })
 
--- <Space>e: browse the directory containing the current file with Oil.
-vim.keymap.set('n', '<Space>e', '<cmd>Oil<CR>', { desc = 'Open parent directory' })
-
 vim.keymap.set('n', '<Space>O', '<cmd>AerialToggle!<CR>', { desc = 'Toggle code outline' })
 
-vim.keymap.set('n', '<Space>n', '<cmd>NvimTreeToggle<CR>', { desc = 'Toggle file tree' })
+-- <Space>e and <Space>n: toggle the Snacks file explorer at the project root.
+local function toggle_explorer() snacks.explorer({ cwd = project.root() }) end
+vim.keymap.set('n', '<Space>e', toggle_explorer, { desc = 'Toggle file explorer' })
+vim.keymap.set('n', '<Space>n', toggle_explorer, { desc = 'Toggle file explorer' })
 
 -- <Space>f: fuzzy-find a file under the working directory.
-vim.keymap.set('n', '<Space>f', function() fzf.files({ cwd = project.root() }) end, { desc = 'Find file' })
+vim.keymap.set('n', '<Space>f', function() snacks.picker.files({ cwd = project.root() }) end, { desc = 'Find file' })
 
 -- <Space>sg: search the detected project with ripgrep.
-vim.keymap.set('n', '<Space>sg', function() fzf.live_grep({ cwd = project.root() }) end, { desc = 'Project search' })
+vim.keymap.set('n', '<Space>sg', function() snacks.picker.grep({ cwd = project.root() }) end, { desc = 'Project search' })
 
-vim.keymap.set('n', '<Space>sc', function() fzf.live_grep({ cwd = vim.fn.getcwd() }) end, { desc = 'Search current directory' })
+vim.keymap.set('n', '<Space>sc', function() snacks.picker.grep({ cwd = vim.fn.getcwd() }) end, { desc = 'Search current directory' })
 
 -- Choose a folder under the working directory, then search its contents.
 vim.keymap.set('n', '<Space>sd', function()
@@ -88,43 +82,45 @@ vim.keymap.set('n', '<Space>sd', function()
     vim.notify('Folder search needs fd or fdfind. Run scripts/setup-nvim.sh.', vim.log.levels.WARN)
     return
   end
-  fzf.fzf_exec(fd .. ' --type d --hidden --exclude .git --exclude .venv --exclude venv --exclude node_modules --exclude .terraform --exclude __pycache__ --exclude .cache', {
+  snacks.picker.pick({
+    source = 'folders',
+    title = 'Search folder',
     cwd = cwd,
-    prompt = 'Search folder> ',
-    fzf_opts = { ['--no-multi'] = true },
-    actions = {
-      ['default'] = function(selected)
-        if not selected or not selected[1] then return end
-        fzf.live_grep({ cwd = vim.fs.normalize(vim.fs.joinpath(cwd, selected[1])) })
-      end,
-    },
+    finder = 'proc',
+    cmd = fd,
+    args = { '--type', 'd', '--hidden', '--exclude', '.git', '--exclude', '.venv', '--exclude', 'venv', '--exclude', 'node_modules', '--exclude', '.terraform', '--exclude', '__pycache__', '--exclude', '.cache' },
+    format = 'text',
+    confirm = function(picker, item)
+      picker:close()
+      snacks.picker.grep({ cwd = vim.fs.normalize(vim.fs.joinpath(cwd, item.text)) })
+    end,
   })
 end, { desc = 'Choose folder to search' })
 
 vim.keymap.set('n', '<Space>pr', '<cmd>ProjectRoot<CR>', { desc = 'Show project root' })
 vim.keymap.set('n', '<Space>pc', function() vim.cmd.tcd(project.root()) end, { desc = 'Use project root as tab directory' })
 local function toggle_project_terminal()
+  local function toggle() snacks.terminal.toggle(nil, { cwd = project.root() }) end
   if vim.fn.mode() == 't' then
     vim.cmd.stopinsert()
-    vim.schedule(project.terminal)
-  else project.terminal() end
+    vim.schedule(toggle)
+  else toggle() end
 end
 vim.keymap.set({ 'n', 't' }, '<F7>', toggle_project_terminal, { desc = 'Toggle project terminal' })
 vim.keymap.set('n', '<Space>T', toggle_project_terminal, { desc = 'Toggle project terminal' })
 -- Preserve Ctrl-\ Ctrl-n and shell editing keys in ordinary terminals.
 
 -- <Space>b: switch between open buffers.
-vim.keymap.set('n', '<Space>b', fzf.buffers, { desc = 'Open buffers' })
+vim.keymap.set('n', '<Space>b', function() snacks.picker.buffers() end, { desc = 'Open buffers' })
 
 -- <Space>sq: select an entry from the quickfix list.
-vim.keymap.set('n', '<Space>sq', fzf.quickfix, { desc = 'Quickfix picker' })
+vim.keymap.set('n', '<Space>sq', function() snacks.picker.qflist() end, { desc = 'Quickfix picker' })
 
-vim.keymap.set('n', '<Space>?', fzf.helptags, { desc = 'Search help' })
-vim.keymap.set('n', '<Space><Space>', fzf.resume, { desc = 'Resume last picker' })
-vim.keymap.set('n', '<Space>sw', function() fzf.grep_cword({ cwd = project.root() }) end, { desc = 'Search word under cursor' })
-vim.keymap.set('x', '<Space>sw', function() fzf.grep_visual({ cwd = project.root() }) end, { desc = 'Search selection' })
-vim.keymap.set('n', '<Space>/', fzf.blines, { desc = 'Search buffer lines' })
-vim.keymap.set('n', '<Space>so', fzf.oldfiles, { desc = 'Recent files' })
+vim.keymap.set('n', '<Space>?', function() snacks.picker.help() end, { desc = 'Search help' })
+vim.keymap.set('n', '<Space><Space>', function() snacks.picker.resume() end, { desc = 'Resume last picker' })
+vim.keymap.set({ 'n', 'x' }, '<Space>sw', function() snacks.picker.grep_word({ cwd = project.root() }) end, { desc = 'Search word or selection' })
+vim.keymap.set('n', '<Space>/', function() snacks.picker.lines() end, { desc = 'Search buffer lines' })
+vim.keymap.set('n', '<Space>so', function() snacks.picker.recent() end, { desc = 'Recent files' })
 vim.keymap.set('n', '<Space>uh', function()
   vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled())
   vim.notify('Inlay hints ' .. (vim.lsp.inlay_hint.is_enabled() and 'ON' or 'OFF'))
