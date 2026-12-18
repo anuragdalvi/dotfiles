@@ -194,7 +194,7 @@ Frequent Neovim keys:
 | Visual `Space A v` | Add selected text to the agent's prompt |
 | `[y / ]y` | After pasting, replace that paste with an older / newer yank |
 | `Space p r / p c` | Show project root / set tab directory to root |
-| `F7` / `Space T` | Toggle a persistent 12-line project terminal (F7 also works in terminal mode) |
+| `F7` / `Space T` | Toggle the Snacks terminal at the project root (F7 also works in terminal mode) |
 | `Ctrl-\ Ctrl-n` | Leave terminal input mode; shell editing keys remain available |
 | `Space u c` | Toggle completion for all buffers in this Neovim session |
 | `Space u h` | Toggle LSP inlay hints |

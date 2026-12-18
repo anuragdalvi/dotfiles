@@ -104,10 +104,11 @@ end, { desc = 'Choose folder to search' })
 vim.keymap.set('n', '<Space>pr', '<cmd>ProjectRoot<CR>', { desc = 'Show project root' })
 vim.keymap.set('n', '<Space>pc', function() vim.cmd.tcd(project.root()) end, { desc = 'Use project root as tab directory' })
 local function toggle_project_terminal()
+  local toggle = function() require('snacks').terminal.toggle(nil, { cwd = project.root() }) end
   if vim.fn.mode() == 't' then
     vim.cmd.stopinsert()
-    vim.schedule(project.terminal)
-  else project.terminal() end
+    vim.schedule(toggle)
+  else toggle() end
 end
 vim.keymap.set({ 'n', 't' }, '<F7>', toggle_project_terminal, { desc = 'Toggle project terminal' })
 vim.keymap.set('n', '<Space>T', toggle_project_terminal, { desc = 'Toggle project terminal' })

@@ -2,6 +2,7 @@
 -- Entries are GitHub "owner/repo" names, or tables when a version is pinned.
 local specs = {
   -- Navigation, search, and UI
+  'folke/snacks.nvim',
   { 'stevearc/oil.nvim', version = 'v2.16.0' },
   { 'ibhagwan/fzf-lua', version = '05e44d38de0a79c11fba5f7bf8138791b1dbdd1e' },
   'tinted-theming/tinted-vim',

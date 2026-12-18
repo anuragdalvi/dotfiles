@@ -78,22 +78,22 @@ local ok, err = xpcall(function()
 
   local shell = vim.o.shell
   vim.o.shell = '/bin/sh'
-  project.terminal()
+  local snacks_terminal = require('snacks').terminal
+  local terminal_opts = { cwd = root }
+  snacks_terminal.toggle(nil, terminal_opts)
+  local terminal = snacks_terminal.get(nil, terminal_opts).buf
   vim.cmd.stopinsert()
-  local terminal = vim.api.nvim_get_current_buf()
   local job = vim.b[terminal].terminal_job_id
-  assert(vim.b[terminal].dotfiles_root == root)
   vim.api.nvim_chan_send(job, 'pwd\n')
   assert(vim.wait(5000, function()
     -- The long temporary path may soft-wrap across terminal rows.
     return table.concat(vim.api.nvim_buf_get_lines(terminal, 0, -1, false), ''):find(root, 1, true)
   end, 25), 'Project terminal used the wrong working directory')
-  project.terminal() -- hide
+  snacks_terminal.toggle(nil, terminal_opts) -- hide
   assert(vim.fn.bufwinid(terminal) == -1 and vim.fn.jobwait({ job }, 0)[1] == -1)
-  project.terminal() -- reopen the same running shell
-  vim.cmd.stopinsert()
-  assert(vim.api.nvim_get_current_buf() == terminal and vim.b.terminal_job_id == job)
-  project.terminal()
+  snacks_terminal.toggle(nil, terminal_opts) -- reopen the same running shell
+  assert(vim.fn.bufwinid(terminal) ~= -1 and vim.b[terminal].terminal_job_id == job)
+  snacks_terminal.toggle(nil, terminal_opts)
   vim.api.nvim_chan_send(job, 'exit\n')
   vim.fn.jobwait({ job }, 1000)
   vim.o.shell = shell
