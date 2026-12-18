@@ -1,7 +1,7 @@
 local wezterm = require 'wezterm'
 local config = wezterm.config_builder()
 
-config.font_size = 13.0
+config.font_size = 18.0
 config.font = wezterm.font_with_fallback { 'Noto Sans Mono', 'JetBrainsMono Nerd Font Mono' }
 config.default_prog = { '/bin/zsh', '-l' }
 config.default_cwd = wezterm.home_dir
