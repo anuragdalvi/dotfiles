@@ -50,7 +50,7 @@ require('sidekick').setup({
     tools = tools,
     win = {
       layout = 'right',
-      split = { width = 80 },
+      split = { width = 0.45 },
       keys = {
         -- Neovim's terminal only encodes Shift+Enter for kitty-protocol apps,
         -- but its child here is Sidekick's tmux client, so the agent got a
@@ -132,6 +132,16 @@ end, { desc = 'Send file to agent' })
 vim.keymap.set('x', '<Space>Av', function()
   send('{selection}')
 end, { desc = 'Send selection to agent' })
+function M.maximize()
+  for _, win in ipairs(vim.api.nvim_list_wins()) do
+    if pcall(vim.api.nvim_win_get_var, win, 'sidekick_cli') then
+      vim.wo[win].winfixwidth = false
+      return vim.api.nvim_win_set_width(win, vim.o.columns)
+    end
+  end
+  vim.notify('No agent window open', vim.log.levels.WARN)
+end
+vim.keymap.set('n', '<Space>Am', M.maximize, { desc = 'Maximize agent window' })
 -- Neovim's config dir is .../nvim; the workspace helper is a sibling under tmux.
 local session_script = vim.fs.joinpath(vim.fs.dirname(vim.fn.stdpath('config')), 'tmux', 'agent-session.py')
 

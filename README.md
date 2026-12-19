@@ -268,7 +268,7 @@ Use `p`/`P` as usual, then `[y` or `]y` to cycle that paste before making
 another edit. `Space y h` opens a history picker and pastes the chosen entry
 after the cursor. `:YankyClearHistory` clears the saved history.
 
-[Sidekick](https://github.com/folke/sidekick.nvim) runs OpenCode in an 80-column
+[Sidekick](https://github.com/folke/sidekick.nvim) runs OpenCode in a 45%-width
 right split. Press `Space A a` to open/hide it, or `Ctrl-.` from a file or
 the terminal. If your terminal does not send Ctrl-., use `Ctrl-\ Ctrl-n`
 to leave terminal mode, then `Space A a`. Hiding the window keeps the process
