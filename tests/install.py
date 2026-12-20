@@ -1,6 +1,7 @@
 """Run with python3 tests/install.py; links into a temporary HOME, never the real one."""
 
 import os
+import platform
 import shutil
 import subprocess
 import tempfile
@@ -36,6 +37,11 @@ def main():
         assert bare.returncode == 0, bare.stderr
         assert 'clone opencode-agent-skills' in bare.stderr
         assert (home / '.config/gh-dash/config.yml').is_symlink()
+        if platform.system() == 'Linux':
+            assert (home / '.config/kitty/kitty.conf').is_symlink()
+            assert (home / '.config/kitty/tokyo-night-storm.conf').is_symlink()
+            assert (home / '.config/kitty/kitty.app.png').is_symlink()
+            assert (home / '.local/share/icons/hicolor/512x512/apps/kitty.png').is_symlink()
         assert not (opencode / 'AGENTS.md').exists(), 'Linked rules that do not exist'
 
         # The opencode-agent-skills repository: agents, commands, and a skill with references.

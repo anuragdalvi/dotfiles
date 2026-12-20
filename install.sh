@@ -161,6 +161,11 @@ done
 case $(uname -s) in
   Linux)
     link_file "$DOTFILES/.config/wezterm/wezterm.lua" "$CONFIG_HOME/wezterm/wezterm.lua"
+    link_file "$DOTFILES/.config/kitty/kitty.conf" "$CONFIG_HOME/kitty/kitty.conf"
+    link_file "$DOTFILES/.config/kitty/tokyo-night-storm.conf" "$CONFIG_HOME/kitty/tokyo-night-storm.conf"
+    link_file "$DOTFILES/.config/kitty/kitty.app.png" "$CONFIG_HOME/kitty/kitty.app.png"
+    # Override kitty's launcher icon; hicolor is the fallback icon theme.
+    link_file "$DOTFILES/.config/kitty/kitty.app.png" "${XDG_DATA_HOME:-"$HOME/.local/share"}/icons/hicolor/512x512/apps/kitty.png"
     link_editor_settings "$CONFIG_HOME"
     ;;
   Darwin)

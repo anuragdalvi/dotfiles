@@ -17,16 +17,20 @@ setup_macos() {
 }
 
 setup_linux() {
-  has nix || die 'Linux desktop packages require Nix; otherwise install WezTerm, Noto Sans Mono, and JetBrainsMono Nerd Font manually.'
+  has nix || die 'Linux desktop packages require Nix; otherwise install WezTerm, kitty, Noto Sans Mono, JetBrainsMono Nerd Font, and Noto Nerd Font manually.'
   set --
   has wl-copy || set -- "$@" nixpkgs#wl-clipboard
   has xclip || set -- "$@" nixpkgs#xclip
   has fc-cache || set -- "$@" nixpkgs#fontconfig
   has wezterm || set -- "$@" nixpkgs#wezterm
+  has kitty || set -- "$@" nixpkgs#kitty
   [ -d "$HOME/.nix-profile/share/fonts/truetype/NerdFonts/JetBrainsMono" ] ||
     set -- "$@" nixpkgs#nerd-fonts.jetbrains-mono
   if ! has fc-list || ! fc-list 'Noto Sans Mono' family | grep -qx 'Noto Sans Mono'; then
     set -- "$@" nixpkgs#noto-fonts
+  fi
+  if ! has fc-list || ! fc-list 'NotoSansM Nerd Font Mono' family | grep -qx 'NotoSansM Nerd Font Mono'; then
+    set -- "$@" nixpkgs#nerd-fonts.noto
   fi
   [ "$#" -eq 0 ] || nix_profile_install "$@"
 
