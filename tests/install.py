@@ -1,7 +1,6 @@
 """Run with python3 tests/install.py; links into a temporary HOME, never the real one."""
 
 import os
-import platform
 import shutil
 import subprocess
 import tempfile
@@ -11,6 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
+    # Gate on the uname command, like install.sh, so a PATH shim exercises both.
+    system = subprocess.run(['uname', '-s'], text=True, capture_output=True).stdout.strip()
     with tempfile.TemporaryDirectory(prefix='dotfiles-install-') as temporary:
         home = Path(temporary).resolve()
         env = {key: value for key, value in os.environ.items() if not key.startswith('XDG_')}
@@ -37,11 +38,14 @@ def main():
         assert bare.returncode == 0, bare.stderr
         assert 'clone opencode-agent-skills' in bare.stderr
         assert (home / '.config/gh-dash/config.yml').is_symlink()
-        if platform.system() == 'Linux':
-            assert (home / '.config/kitty/kitty.conf').is_symlink()
-            assert (home / '.config/kitty/tokyo-night-storm.conf').is_symlink()
-            assert (home / '.config/kitty/kitty.app.png').is_symlink()
-            assert (home / '.local/share/icons/hicolor/512x512/apps/kitty.png').is_symlink()
+        if system == 'Linux':
+            kitty = ROOT / '.config/kitty'
+            assert (home / '.config/kitty/kitty.conf').resolve() == kitty / 'kitty.conf'
+            assert (home / '.config/kitty/tokyo-night-storm.conf').resolve() == kitty / 'tokyo-night-storm.conf'
+            assert (home / '.config/kitty/kitty.app.png').resolve() == kitty / 'kitty.app.png'
+            icons = home / '.local/share/icons/hicolor'
+            assert (icons / '512x512/apps/kitty.png').resolve() == kitty / 'kitty.app.png'
+            assert (icons / '256x256/apps/kitty.png').resolve() == kitty / 'kitty.app.png'
         assert not (opencode / 'AGENTS.md').exists(), 'Linked rules that do not exist'
 
         # The opencode-agent-skills repository: agents, commands, and a skill with references.
