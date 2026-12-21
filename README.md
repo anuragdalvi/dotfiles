@@ -1,7 +1,7 @@
 # Terminal Dotfiles
 
 Shared terminal configuration for macOS and Ubuntu. iTerm2 is the macOS
-renderer and WezTerm is the Ubuntu renderer. Zsh, tmux, Neovim, Herdr, and
+renderer and WezTerm is the Ubuntu renderer. Zsh, tmux, Neovim, and
 OpenCode use the same tracked configuration on both systems.
 
 ## Bootstrap
@@ -29,13 +29,13 @@ The shared inventory is [`scripts/dependencies.tsv`](scripts/dependencies.tsv):
 
 | Group | Managed dependencies |
 | --- | --- |
-| Core | Git, Zsh, curl, unzip, Neovim, ripgrep, GitHub CLI, kubectl, Zsh autosuggestions, Herdr, OpenCode |
+| Core | Git, Zsh, curl, unzip, Neovim, ripgrep, GitHub CLI, kubectl, Zsh autosuggestions, OpenCode |
 | Workspace | Python 3, tmux, fzf, zoxide, sesh, jj, **Worktrunk (`wt`)**, Lazygit, fd, gh-dash (`gh` extension) |
 | Editor | Go/gofmt, gopls, Rust (via rustup), BasedPyright, Ruff, Terraform, terraform-ls, TFLint, Delve, uv, Tree-sitter CLI, C compiler |
 
 On macOS, the C compiler comes from Apple's Command Line Tools rather than
 Homebrew. On Linux Nix it is supplied by GCC. Homebrew and Nix resolve package
-runtime dependencies. Herdr's Nix install uses its upstream flake. Neovim's
+runtime dependencies. Neovim's
 `vim.pack` installs plugins at the revisions in `nvim-pack-lock.json`.
 
 Useful setup commands:
@@ -79,7 +79,7 @@ Lazygit is part of the workspace dependency group, so `install.sh` and
 `scripts/setup-workspace.sh` install it with Homebrew or Linux Nix. An existing
 Lazygit installation is left in place.
 
-Launch `lazygit` or `lg` from a repository in another Herdr/tmux pane or tab.
+Launch `lazygit` or `lg` from a repository in another tmux pane or tab.
 Run `source ~/.zshrc` once to pick up the alias in an existing shell.
 The shared configuration is `.config/lazygit/config.yml`. The installer links
 the XDG path on both systems and macOS's native Application Support path.
@@ -409,13 +409,13 @@ settings outside this repository.
 ## Terminal Setup
 
 On macOS, use iTerm2 and enable **Preferences > Profiles > Keys > Natural Text
-Editing**. Do not create iTerm panes for project work; tmux or Herdr owns panes.
+Editing**. Do not create iTerm panes for project work; tmux owns panes.
 
 On Ubuntu, the tracked WezTerm profile disables its tab bar for the same reason.
 
 ## Workspace Keys
 
-Herdr uses these workspace keys:
+tmux uses these workspace keys:
 
 | Key | Action |
 | --- | --- |
@@ -431,7 +431,7 @@ Herdr uses these workspace keys:
 | `Ctrl-b ?` | Key help |
 
 tmux uses `Ctrl-b v` to split right, `Ctrl-b -` to split down, and prefix plus
-`h/j/k/l` to focus panes, matching Herdr. Prefix plus `q` detaches, `x` confirms
+`h/j/k/l` to focus panes. Prefix plus `q` detaches, `x` confirms
 pane closure, `K` opens Sesh, `G` opens the gh-dash pull request dashboard, and
 `r` reloads configuration. Default arrow-key pane navigation also works.
 
@@ -459,9 +459,7 @@ the shell's fzf file picker. VS Code's shell editing translations apply only
 outside the terminal's alternate screen, and `Cmd-w` hides its panel while
 leaving terminal processes running.
 
-Use tmux for shell/editor projects and persistent agent workspaces. Herdr is
-an optional alternative for its agent status tracking.
-Do not run tmux inside Herdr because Herdr cannot detect agents behind tmux.
+Use tmux for shell/editor projects and persistent agent workspaces.
 
 ## Workspace tools
 
@@ -487,8 +485,7 @@ Select a folder and press Enter to create or switch to its tmux session.
 The folder list comes from fd, so hidden and gitignored folders are left out,
 as are `~/Library`, the Go module cache (`~/go/pkg`), and `node_modules`.
 On Ubuntu, `fdfind` from apt's `fd-find` package works in place of `fd`.
-Sesh manages tmux sessions; continue using Herdr's own workspace controls
-when running Herdr. Neovim's Persistence shortcuts restore editor sessions.
+Sesh manages tmux sessions. Neovim's Persistence shortcuts restore editor sessions.
 
 [jj.nvim](https://github.com/NicolasGB/jj.nvim) exposes `:J log`, `:J status`,
 `:J diff`, and `:J describe`. Use these inside a Jujutsu repository. To opt an
@@ -547,7 +544,7 @@ Sidekick stores its live agents in separate `opencode <hash>` tmux sessions.
 Those are the agent backends; the repository/task-named sessions are your
 workspaces. Closing Neovim or detaching tmux leaves agents running; stopping
 the agent, killing its backend session, stopping the tmux server, or rebooting
-ends the process. This does not provide Herdr-style status tracking or automatic
+ends the process. This does not provide automatic
 process recovery after a reboot.
 
 When a task is finished, review/commit/merge it, exit its OpenCode agent, and
@@ -639,11 +636,10 @@ format.
 ## Updates
 
 ```sh
-herdr update                    # direct Herdr install only
 brew upgrade                    # Homebrew-managed tools
 nix profile upgrade '.*'        # Nix profile tools
 opencode upgrade
 ```
 
-Restart OpenCode after changing files under `.config/opencode`. Reload Herdr
-with `herdr server reload-config` and tmux with `Ctrl-b r`.
+Restart OpenCode after changing files under `.config/opencode`, and reload
+tmux with `Ctrl-b r`.

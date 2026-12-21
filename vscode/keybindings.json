@@ -1,5 +1,5 @@
 // Optional VS Code terminal text-editing parity with iTerm and Zsh ZLE.
-// tmux or Herdr, not VS Code terminal panes, owns workspace navigation.
+// tmux, not VS Code terminal panes, owns workspace navigation.
 // Sequences match iTerm "Natural Text Editing": ESC=u001b A=u0001 E=u0005 DEL=u007f U=u0015
 [
     // Shell editing only outside full-screen programs' alternate screen.

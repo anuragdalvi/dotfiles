@@ -10,7 +10,6 @@ core rg ripgrep nixpkgs#ripgrep
 core gh gh nixpkgs#gh
 core kubectl kubernetes-cli nixpkgs#kubectl
 core zsh-autosuggestions zsh-autosuggestions nixpkgs#zsh-autosuggestions
-core herdr herdr github:herdrdev/herdr
 core opencode opencode nixpkgs#opencode
 workspace python3 python nixpkgs#python3
 workspace tmux tmux nixpkgs#tmux

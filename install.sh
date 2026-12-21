@@ -132,7 +132,6 @@ link_file "$DOTFILES/.config/sesh/picker.sh" "$CONFIG_HOME/sesh/picker.sh"
 link_file "$DOTFILES/.config/nvim/init.lua" "$CONFIG_HOME/nvim/init.lua"
 link_file "$DOTFILES/.config/nvim/lua/dotfiles" "$CONFIG_HOME/nvim/lua/dotfiles"
 link_file "$DOTFILES/.config/nvim/nvim-pack-lock.json" "$CONFIG_HOME/nvim/nvim-pack-lock.json"
-link_file "$DOTFILES/.config/herdr/config.toml" "$CONFIG_HOME/herdr/config.toml"
 link_file "$DOTFILES/.config/lazygit/config.yml" "$CONFIG_HOME/lazygit/config.yml"
 link_file "$DOTFILES/.config/gh-dash/config.yml" "$CONFIG_HOME/gh-dash/config.yml"
 link_file "$DOTFILES/.config/opencode/opencode.jsonc" "$CONFIG_HOME/opencode/opencode.jsonc"
@@ -184,5 +183,4 @@ esac
 # Editor parsers compile against the linked Neovim configuration.
 if [ "$setup_dependencies" = true ]; then
   sh "$DOTFILES/scripts/setup-nvim.sh"
-  herdr integration install opencode
 fi
