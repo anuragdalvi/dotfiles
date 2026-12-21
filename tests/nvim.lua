@@ -170,6 +170,29 @@ local function run()
   end
   eq(vim.opt.completeopt:get(), { 'menu', 'menuone', 'noselect', 'popup' })
 
+  -- Space A m zooms the agent split to full width and back to its usual width.
+  local ai = require('dotfiles.ai')
+  assert(vim.fn.maparg(' Am', 'n', false, true).callback, 'Missing agent zoom mapping')
+  local opened = false
+  local original_open = ai.open
+  ai.open = function() opened = true end
+  ai.zoom() -- no agent window visible: fall back to showing it
+  assert(opened)
+  ai.open = original_open
+  local agent_buf = vim.api.nvim_create_buf(false, true)
+  vim.bo[agent_buf].filetype = 'sidekick_terminal'
+  vim.cmd.vsplit()
+  vim.api.nvim_win_set_buf(0, agent_buf)
+  local agent_win = vim.api.nvim_get_current_win()
+  vim.api.nvim_win_set_width(agent_win, 60)
+  vim.cmd.wincmd('p')
+  ai.zoom()
+  assert(vim.api.nvim_win_get_width(agent_win) > vim.o.columns / 2, 'agent window not maximized')
+  ai.zoom()
+  eq(vim.api.nvim_win_get_width(agent_win), 60)
+  vim.api.nvim_win_close(agent_win, true)
+  vim.api.nvim_buf_delete(agent_buf, { force = true })
+
   vim.system = saved.system
   for ft, text in pairs({ go = 'package main', python = 'x = 1', terraform = 'locals {}' }) do
     vim.cmd.enew({ bang = true })

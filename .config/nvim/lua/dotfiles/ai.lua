@@ -1,5 +1,7 @@
 local M = {}
 
+local agent_width = 60
+
 -- Machine-local agents live in ~/.config/nvim/agents.lua, which install.sh
 -- does not link, so each machine can list its own CLIs without a commit:
 --   return {
@@ -50,7 +52,7 @@ require('sidekick').setup({
     tools = tools,
     win = {
       layout = 'right',
-      split = { width = 60 },
+      split = { width = agent_width },
       keys = {
         -- Neovim's terminal only encodes Shift+Enter for kitty-protocol apps,
         -- but its child here is Sidekick's tmux client, so the agent got a
@@ -120,11 +122,24 @@ function M.toggle()
   local opts = options()
   if opts then require('sidekick.cli').toggle(opts) end
 end
+-- Zoom the agent split to full width, or back to its usual width. Resizing
+-- the window resizes the tmux client inside it, so the agent redraws itself.
+function M.zoom()
+  for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    if vim.bo[vim.api.nvim_win_get_buf(win)].filetype == 'sidekick_terminal' then
+      local width = vim.api.nvim_win_get_width(win)
+      vim.api.nvim_win_set_width(win, width > agent_width and agent_width or vim.o.columns)
+      return
+    end
+  end
+  M.open()
+end
 local function send(message)
   local opts = options()
   if opts then require('sidekick.cli').send(vim.tbl_extend('force', opts, { msg = message, submit = false })) end
 end
 vim.keymap.set('n', '<Space>Aa', M.toggle, { desc = 'Toggle worktree agent' })
+vim.keymap.set('n', '<Space>Am', M.zoom, { desc = 'Zoom agent window' })
 vim.keymap.set({ 'n', 't' }, '<C-.>', M.toggle, { desc = 'Toggle worktree agent' })
 vim.keymap.set('n', '<Space>Af', function()
   send('{file}')
